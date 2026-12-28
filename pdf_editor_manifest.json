@@ -1,0 +1,25 @@
+{
+  "name": "PDF Editor & Signer",
+  "short_name": "PDF Editor",
+  "description": "Edit existing PDF text, fill interactive forms, annotate, organize pages, and digitally sign PDFs offline in your browser.",
+  "start_url": "./pdf_editor.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e9edf3",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "./pdf_editor_icon_192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./pdf_editor_icon_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
