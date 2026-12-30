@@ -17,6 +17,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/node-forge@1.3.1/dist/forge.min.js"></script>
 
   <style>
@@ -585,6 +586,23 @@
       pointer-events: none;
     }
 
+    .field-box.is-text-edit .field-text-content {
+      position: absolute;
+      width: auto;
+      height: auto;
+      min-width: 100%;
+      display: block;
+      padding: 0;
+      white-space: pre;
+      word-break: normal;
+      line-height: 1.2;
+    }
+
+    .field-box.is-text-edit .field-text-content.is-multiline {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     .field-inline-input {
       position: relative;
       z-index: 4;
@@ -598,6 +616,64 @@
       resize: none;
       line-height: 1.2;
       font-family: inherit;
+    }
+
+    .field-box.is-text-edit .field-inline-input {
+      padding: 0 2px;
+      outline: 1.5px solid var(--accent);
+      overflow: hidden;
+    }
+
+    .font-match-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .font-match-info {
+      font-size: 10.5px;
+      line-height: 1.3;
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .font-match-info.is-exact {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .font-match-info.is-matched {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .font-match-info.is-fallback {
+      background: var(--warning-soft);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .text-color-picker {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 50%;
+      cursor: pointer;
+      background: transparent;
+      overflow: hidden;
     }
 
     .field-shape-rect {
@@ -1248,9 +1324,19 @@
                   <div class="field-row">
                     <label class="label" for="propFontFamily">Font</label>
                     <select class="select" id="propFontFamily">
-                      <option value="Helvetica">Helvetica</option>
-                      <option value="Times">Times Roman</option>
-                      <option value="Courier">Courier</option>
+                      <optgroup label="Matched &amp; Built-in Fonts">
+                        <option value="Carlito">Calibri (Carlito)</option>
+                        <option value="Arimo">Arial (Arimo)</option>
+                        <option value="Caladea">Cambria (Caladea)</option>
+                        <option value="Tinos">Times New Roman (Tinos)</option>
+                        <option value="Cousine">Courier New (Cousine)</option>
+                        <option value="Roboto">Roboto</option>
+                        <option value="Lato">Lato</option>
+                        <option value="Poppins">Poppins</option>
+                        <option value="Helvetica">Helvetica (Built-in)</option>
+                        <option value="Times">Times Roman (Built-in)</option>
+                        <option value="Courier">Courier (Built-in)</option>
+                      </optgroup>
                     </select>
                   </div>
                   <div class="field-row">
@@ -1262,16 +1348,28 @@
                     </div>
                   </div>
                 </div>
-                <div style="display:flex; align-items:center; justify-content:space-between;" id="propStyleRow">
-                  <label class="checkbox-row">
-                    <input type="checkbox" id="propBoldCheck" />
-                    <span>Bold</span>
-                  </label>
-                  <div class="swatch-row" id="propColorSwatches">
-                    <button type="button" class="swatch active" data-color="#0f172a" style="background:#0f172a;" title="Black"></button>
+                <div class="font-match-row" id="propFontMatchRow" style="display:none;">
+                  <div class="font-match-info" id="propFontMatchInfo" title=""></div>
+                  <input type="file" id="customFontInput" accept=".ttf,.otf,font/ttf,font/otf" hidden />
+                  <button type="button" class="btn btn-sm" id="uploadFontBtn" style="height:24px; padding:0 7px; font-size:10.5px; flex-shrink:0;" title="Upload a matching .ttf or .otf font file">Load .TTF</button>
+                </div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;" id="propStyleRow">
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <label class="checkbox-row">
+                      <input type="checkbox" id="propBoldCheck" />
+                      <span>Bold</span>
+                    </label>
+                    <label class="checkbox-row">
+                      <input type="checkbox" id="propItalicCheck" />
+                      <span style="font-style:italic;">Italic</span>
+                    </label>
+                  </div>
+                  <div class="swatch-row" id="propColorSwatches" style="align-items:center;">
+                    <button type="button" class="swatch active" data-color="#000000" style="background:#000000;" title="Black"></button>
+                    <button type="button" class="swatch" data-color="#0f172a" style="background:#0f172a;" title="Slate Black"></button>
                     <button type="button" class="swatch" data-color="#1e40af" style="background:#1e40af;" title="Blue"></button>
-                    <button type="button" class="swatch" data-color="#047857" style="background:#047857;" title="Green"></button>
                     <button type="button" class="swatch" data-color="#b91c1c" style="background:#b91c1c;" title="Red"></button>
+                    <input type="color" id="propTextColorPicker" class="text-color-picker" value="#000000" title="Custom text color" />
                   </div>
                 </div>
                 <div class="field-row" id="propCoverRow" style="display:none;">
@@ -1492,6 +1590,7 @@
           <button type="button" id="mobileFontIncBtn" aria-label="Increase font size">A+</button>
         </div>
         <button type="button" class="btn btn-sm" id="mobileBoldBtn">B</button>
+        <button type="button" class="btn btn-sm" id="mobileItalicBtn" style="font-style:italic;">I</button>
       </div>
       <div style="display:flex; align-items:center; gap:5px;" id="mobileCtxActions">
         <button type="button" class="btn btn-sm" id="mobilePropsBtn">More</button>
@@ -1617,8 +1716,15 @@
         zoom: 1,
         resolvedZoom: 1,
         pageViewports: new Map(), // pageNum -> { current: vp, unscaled: vp1 }
-        pageCanvases: new Map(),  // pageNum -> rendered canvas for bg color sampling
-        detectedTextBlocks: new Map(), // pageNum -> array of { id, x, y, w, h, fontSize, fontFamily, bold, text, replaced }
+        pageCanvases: new Map(),  // pageNum -> rendered canvas for bg/text color sampling
+        detectedTextBlocks: new Map(), // pageNum -> array of detected text runs with font/color/baseline metadata
+        pageTextColors: new Map(), // pageNum -> array of { x, y, color } from operator list
+        embeddedFonts: new Map(), // key -> { key, fullName, cleanName, familyHint, bold, italic, fontWeight, ascent, descent, bytes, fk, source, cssFamily, loaded }
+        webFonts: new Map(),      // "Carlito_R" -> { bytes, fk, cssFamily, loaded }
+        customFonts: new Map(),   // "custom_1" -> { key, label, bytes, fk, cssFamily, loaded }
+        fontLoadPromises: new Map(),
+        primaryDocFont: null,     // dominant font metadata from page 1 for new text placements
+        fontFaceSeq: 0,
         formFieldsMeta: [],       // from pdf-lib AcroForm
         formValues: {},           // fieldName -> string | boolean
         formWidgets: new Map(),   // pageNum -> array of widget defs
@@ -1707,12 +1813,18 @@
         propDateFormat: document.getElementById("propDateFormat"),
         propFontRow: document.getElementById("propFontRow"),
         propFontFamily: document.getElementById("propFontFamily"),
+        propFontMatchRow: document.getElementById("propFontMatchRow"),
+        propFontMatchInfo: document.getElementById("propFontMatchInfo"),
+        customFontInput: document.getElementById("customFontInput"),
+        uploadFontBtn: document.getElementById("uploadFontBtn"),
         propFontDecBtn: document.getElementById("propFontDecBtn"),
         propFontSizeReadout: document.getElementById("propFontSizeReadout"),
         propFontIncBtn: document.getElementById("propFontIncBtn"),
         propStyleRow: document.getElementById("propStyleRow"),
         propBoldCheck: document.getElementById("propBoldCheck"),
+        propItalicCheck: document.getElementById("propItalicCheck"),
         propColorSwatches: document.getElementById("propColorSwatches"),
+        propTextColorPicker: document.getElementById("propTextColorPicker"),
         propCoverRow: document.getElementById("propCoverRow"),
         propCoverColor: document.getElementById("propCoverColor"),
         propCoverWhiteBtn: document.getElementById("propCoverWhiteBtn"),
@@ -1787,6 +1899,7 @@
         mobileFontSizeLabel: document.getElementById("mobileFontSizeLabel"),
         mobileFontIncBtn: document.getElementById("mobileFontIncBtn"),
         mobileBoldBtn: document.getElementById("mobileBoldBtn"),
+        mobileItalicBtn: document.getElementById("mobileItalicBtn"),
         mobilePropsBtn: document.getElementById("mobilePropsBtn"),
         mobileDeleteBtn: document.getElementById("mobileDeleteBtn"),
         dockToolsBtn: document.getElementById("dockToolsBtn"),
@@ -1975,21 +2088,34 @@
       el.toggleRailBtn.addEventListener("click", () => el.leftRail.classList.toggle("collapsed"));
 
       // ==================== ADOBE-STYLE FONT SIZE STEPPER ====================
+      function formatFontSize(sz) {
+        const num = Number(sz) || 12;
+        const rounded = Math.round(num * 10) / 10;
+        return Number.isInteger(rounded) ? `${rounded}pt` : `${rounded.toFixed(1).replace(/\.0$/, "")}pt`;
+      }
+
       function stepFontSizeValue(current, delta) {
-        const step = current >= 24 && delta > 0 ? 2 : current > 24 && delta < 0 ? -2 : delta;
-        return Math.max(6, Math.min(72, Math.round(current + step)));
+        const cur = Number(current) || 12;
+        let step;
+        if (delta > 0) step = cur >= 28 ? 2 : cur >= 16 ? 1 : 0.5;
+        else step = cur > 28 ? -2 : cur > 16 ? -1 : -0.5;
+        return Math.max(4, Math.min(96, Math.round((cur + step) * 2) / 2));
       }
 
       function adjustFontSizeForTarget(delta) {
         const f = state.fields.find((x) => x.id === (state.editingFieldId || state.selectedFieldId));
         if (f && (f.type === "text" || f.type === "text-edit" || f.type === "date")) {
-          const oldSize = f.fontSize || 12;
+          const oldSize = Number(f.fontSize) || 12;
           const newSize = stepFontSizeValue(oldSize, delta);
           if (newSize === oldSize) return;
           const ratio = newSize / oldSize;
           f.fontSize = newSize;
-          f.h = Math.max(newSize * 1.45, Math.round(f.h * ratio));
-          f.w = Math.max(42, Math.round(f.w * Math.min(1.18, Math.max(0.88, ratio))));
+          if (f.type !== "text-edit") {
+            f.h = Math.max(newSize * 1.45, Math.round(f.h * ratio));
+            f.w = Math.max(42, Math.round(f.w * Math.min(1.18, Math.max(0.88, ratio))));
+          } else {
+            f.h = Math.max(f.h, newSize * 1.35);
+          }
           state.defaultFontSize = newSize;
           pushHistory();
 
@@ -2002,7 +2128,7 @@
             domBox.style.height = `${f.h * z}px`;
             inlineEl.style.fontSize = `${newSize * z}px`;
             const readout = domBox.querySelector(".field-size-readout");
-            if (readout) readout.textContent = `${newSize}pt`;
+            if (readout) readout.textContent = formatFontSize(newSize);
           } else {
             renderPageOverlays(f.page);
           }
@@ -2020,10 +2146,11 @@
         const f = state.fields.find((x) => x.id === (state.editingFieldId || state.selectedFieldId));
         const isTextField = f && (f.type === "text" || f.type === "text-edit" || f.type === "date");
         const sz = isTextField ? (f.fontSize || 12) : state.defaultFontSize;
+        const formatted = formatFontSize(sz);
 
-        el.bannerFontSizeLabel.textContent = `${sz}pt`;
-        el.propFontSizeReadout.textContent = `${sz}pt`;
-        el.mobileFontSizeLabel.textContent = `${sz}pt`;
+        el.bannerFontSizeLabel.textContent = formatted;
+        el.propFontSizeReadout.textContent = formatted;
+        el.mobileFontSizeLabel.textContent = formatted;
 
         const showMobileCtx = window.innerWidth <= 820 && (isTextField || state.activeTool === "text" || state.activeTool === "date");
         el.mobileContextBar.classList.toggle("visible", showMobileCtx);
@@ -2031,10 +2158,52 @@
         el.mobileCtxActions.style.display = f ? "flex" : "none";
         el.mobileBoldBtn.style.display = isTextField ? "inline-flex" : "none";
         el.mobileBoldBtn.classList.toggle("btn-primary", Boolean(f?.bold));
+        el.mobileItalicBtn.style.display = isTextField ? "inline-flex" : "none";
+        el.mobileItalicBtn.classList.toggle("btn-primary", Boolean(f?.italic));
       }
 
-      // Prevent blur when tapping A- / A+ / Bold on mobile or banner
-      [el.bannerFontDecBtn, el.bannerFontIncBtn, el.propFontDecBtn, el.propFontIncBtn, el.mobileFontDecBtn, el.mobileFontIncBtn, el.mobileBoldBtn].forEach((btn) => {
+      function applyInlineFieldStyleUpdate(f) {
+        const domBox = el.pagesContainer.querySelector(`.field-box[data-id="${f.id}"]`);
+        const inlineEl = domBox?.querySelector(".field-inline-input");
+        if (inlineEl) {
+          const spec = getPreviewFontSpecForField(f);
+          inlineEl.style.fontFamily = spec.cssFamily;
+          inlineEl.style.fontWeight = spec.fontWeight;
+          inlineEl.style.fontStyle = spec.fontStyle;
+          inlineEl.style.color = f.color || "#000000";
+          if (f.type === "text-edit") inlineEl.style.background = f.coverColor || "#ffffff";
+          const boldBtn = domBox.querySelector('[data-act="bold"]');
+          if (boldBtn) boldBtn.classList.toggle("active", Boolean(f.bold));
+          const italicBtn = domBox.querySelector('[data-act="italic"]');
+          if (italicBtn) italicBtn.classList.toggle("active", Boolean(f.italic));
+        } else {
+          renderPageOverlays(f.page);
+        }
+      }
+
+      function toggleFieldBoldOrItalic(f, prop) {
+        if (!f) return;
+        f[prop] = !f[prop];
+        // If this field points at an embedded PDF font and another weight of the same family is embedded, swap cleanly
+        if (f.fontFamily && f.fontFamily.startsWith("embedded:")) {
+          const curEntry = state.embeddedFonts.get(f.fontFamily.slice(9));
+          if (curEntry) {
+            const match = findMatchingEmbeddedFont(curEntry.familyHint || curEntry.cleanName, Boolean(f.bold), Boolean(f.italic));
+            if (match) {
+              f.fontFamily = `embedded:${match.key}`;
+              f.embeddedFontKey = match.key;
+            }
+          }
+        }
+        pushHistory();
+        ensureFontLoadedForPreview(f);
+        applyInlineFieldStyleUpdate(f);
+        refreshFieldInspector();
+        syncFontSteppersUI();
+      }
+
+      // Prevent blur when tapping A- / A+ / B / I on mobile or banner
+      [el.bannerFontDecBtn, el.bannerFontIncBtn, el.propFontDecBtn, el.propFontIncBtn, el.mobileFontDecBtn, el.mobileFontIncBtn, el.mobileBoldBtn, el.mobileItalicBtn].forEach((btn) => {
         btn.addEventListener("pointerdown", (e) => e.preventDefault());
       });
       el.bannerFontDecBtn.addEventListener("click", () => adjustFontSizeForTarget(-1));
@@ -2045,18 +2214,11 @@
       el.mobileFontIncBtn.addEventListener("click", () => adjustFontSizeForTarget(1));
       el.mobileBoldBtn.addEventListener("click", () => {
         const f = state.fields.find((x) => x.id === (state.editingFieldId || state.selectedFieldId));
-        if (!f) return;
-        f.bold = !f.bold;
-        pushHistory();
-        const domBox = el.pagesContainer.querySelector(`.field-box[data-id="${f.id}"]`);
-        const inlineEl = domBox?.querySelector(".field-inline-input");
-        if (inlineEl) {
-          inlineEl.style.fontWeight = f.bold ? "700" : "400";
-        } else {
-          renderPageOverlays(f.page);
-        }
-        refreshFieldInspector();
-        syncFontSteppersUI();
+        toggleFieldBoldOrItalic(f, "bold");
+      });
+      el.mobileItalicBtn.addEventListener("click", () => {
+        const f = state.fields.find((x) => x.id === (state.editingFieldId || state.selectedFieldId));
+        toggleFieldBoldOrItalic(f, "italic");
       });
       el.mobilePropsBtn.addEventListener("click", () => openMobileInspector("properties", "Element Properties"));
       el.mobileDeleteBtn.addEventListener("click", () => {
@@ -2493,36 +2655,889 @@
         refreshFormsInspector();
       });
 
+      // ==================== FONT MATCHING, EXTRACTION & COLOR ENGINE ====================
+      const WEB_FONT_CATALOG = {
+        Carlito: {
+          label: "Calibri (Carlito)",
+          cssFallback: "'Carlito', 'Calibri', sans-serif",
+          urls: {
+            R: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/carlito/Carlito-Regular.ttf",
+            B: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/carlito/Carlito-Bold.ttf",
+            I: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/carlito/Carlito-Italic.ttf",
+            BI: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/carlito/Carlito-BoldItalic.ttf"
+          }
+        },
+        Arimo: {
+          label: "Arial (Arimo)",
+          cssFallback: "'Arimo', Arial, Helvetica, sans-serif",
+          urls: {
+            R: "https://cdn.jsdelivr.net/gh/googlefonts/arimo@main/fonts/ttf/Arimo-Regular.ttf",
+            B: "https://cdn.jsdelivr.net/gh/googlefonts/arimo@main/fonts/ttf/Arimo-Bold.ttf",
+            I: "https://cdn.jsdelivr.net/gh/googlefonts/arimo@main/fonts/ttf/Arimo-Italic.ttf",
+            BI: "https://cdn.jsdelivr.net/gh/googlefonts/arimo@main/fonts/ttf/Arimo-BoldItalic.ttf"
+          }
+        },
+        Caladea: {
+          label: "Cambria (Caladea)",
+          cssFallback: "'Caladea', 'Cambria', Georgia, serif",
+          urls: {
+            R: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/caladea/Caladea-Regular.ttf",
+            B: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/caladea/Caladea-Bold.ttf",
+            I: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/caladea/Caladea-Italic.ttf",
+            BI: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/caladea/Caladea-BoldItalic.ttf"
+          }
+        },
+        Tinos: {
+          label: "Times New Roman (Tinos)",
+          cssFallback: "'Tinos', 'Times New Roman', Times, serif",
+          urls: {
+            R: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/tinos/Tinos-Regular.ttf",
+            B: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/tinos/Tinos-Bold.ttf",
+            I: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/tinos/Tinos-Italic.ttf",
+            BI: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/tinos/Tinos-BoldItalic.ttf"
+          }
+        },
+        Cousine: {
+          label: "Courier New (Cousine)",
+          cssFallback: "'Cousine', 'Courier New', monospace",
+          urls: {
+            R: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/cousine/Cousine-Regular.ttf",
+            B: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/cousine/Cousine-Bold.ttf",
+            I: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/cousine/Cousine-Italic.ttf",
+            BI: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/cousine/Cousine-BoldItalic.ttf"
+          }
+        },
+        Roboto: {
+          label: "Roboto",
+          cssFallback: "'Roboto', Arial, sans-serif",
+          urls: {
+            R: "https://cdn.jsdelivr.net/gh/googlefonts/roboto@main/src/hinted/Roboto-Regular.ttf",
+            B: "https://cdn.jsdelivr.net/gh/googlefonts/roboto@main/src/hinted/Roboto-Bold.ttf",
+            I: "https://cdn.jsdelivr.net/gh/googlefonts/roboto@main/src/hinted/Roboto-Italic.ttf",
+            BI: "https://cdn.jsdelivr.net/gh/googlefonts/roboto@main/src/hinted/Roboto-BoldItalic.ttf"
+          }
+        },
+        Lato: {
+          label: "Lato",
+          cssFallback: "'Lato', Arial, sans-serif",
+          urls: {
+            R: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/lato/Lato-Regular.ttf",
+            B: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/lato/Lato-Bold.ttf",
+            I: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/lato/Lato-Italic.ttf",
+            BI: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/lato/Lato-BoldItalic.ttf"
+          }
+        },
+        Poppins: {
+          label: "Poppins",
+          cssFallback: "'Poppins', Arial, sans-serif",
+          urls: {
+            R: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/poppins/Poppins-Regular.ttf",
+            B: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/poppins/Poppins-Bold.ttf",
+            I: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/poppins/Poppins-Italic.ttf",
+            BI: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/poppins/Poppins-BoldItalic.ttf"
+          }
+        }
+      };
+
+      const STANDARD_CSS_FALLBACKS = {
+        Helvetica: "Helvetica, Arial, sans-serif",
+        Times: "'Times New Roman', Times, serif",
+        Courier: "'Courier New', Courier, monospace"
+      };
+
+      function stripSubsetPrefix(name) {
+        return String(name || "").replace(/^\//, "").replace(/^[A-Z]{6}\+/, "").trim();
+      }
+
+      function extractFamilyHint(rawName) {
+        let s = stripSubsetPrefix(rawName);
+        s = s.replace(/[-_,]?(BoldItalic|BoldOblique|SemiBoldItalic|SemiBold|ExtraBold|UltraBold|DemiBold|Bold|Italic|Oblique|Regular|Roman|Medium|Light|Thin|Black|Heavy|Book|Condensed|Narrow|MT|PSMT|PS|STD|Pro|Text|Display)+$/gi, "");
+        s = s.replace(/[-_,](?:bd|bi|it|ob|rg|rm|sb|eb|xb|hv|hvy|blk|med|lt)$/gi, "");
+        s = s.replace(/[-_,]+$/, "");
+        return s.trim() || stripSubsetPrefix(rawName);
+      }
+
+      function matchWebFontFamily(rawName, fallbackHint = "") {
+        const s = `${stripSubsetPrefix(rawName)} ${fallbackHint}`.toLowerCase();
+        if (/calibri|carlito/.test(s)) return "Carlito";
+        if (/cambria|caladea/.test(s)) return "Caladea";
+        if (/roboto/.test(s)) return "Roboto";
+        if (/\blato\b/.test(s)) return "Lato";
+        if (/poppins/.test(s)) return "Poppins";
+        if (/courier|cousine|consolas|monaco|menlo|dejavu\s*sans\s*mono|liberation\s*mono|nimbus\s*mono|lucida\s*console|\bmono(space)?\b/.test(s)) return "Cousine";
+        if ((/times|tinos|liberation\s*serif|nimbus\s*roman|georgia|garamond|palatino|baskerville|book\s*antiqua|century|minion|\bserif\b/.test(s)) && !/sans/.test(s)) return "Tinos";
+        if (/^helvetica($|[-_,\s]|bold|oblique|roman)/.test(stripSubsetPrefix(rawName).toLowerCase())) return "Helvetica";
+        if (/arial|arimo|liberation\s*sans|helvetica|aptos|segoe|open\s*sans|source\s*sans|inter|noto\s*sans|myriad|frutiger|verdana|tahoma|trebuchet|dejavu\s*sans|sans/.test(s)) return "Arimo";
+        return "Arimo";
+      }
+
+      function parseFontTraits(rawName, desc = {}, pdfJsObj = null) {
+        const clean = stripSubsetPrefix(rawName);
+        const hint = extractFamilyHint(clean);
+        const flags = Number(desc.flags) || 0;
+        const italicFromFlags = Boolean(flags & 64) || (typeof desc.italicAngle === "number" && Math.abs(desc.italicAngle) >= 4);
+        const boldFromFlags = Boolean(flags & 262144) || (typeof desc.fontWeight === "number" && desc.fontWeight >= 600);
+        const boldFromName = /bold|black|heavy|demi|semi[-_ ]?bold|extra[-_ ]?bold|ultra[-_ ]?bold|\b(?:bd|blk)\b|[-_](?:bd|b|bi|sb|eb|xb|hv|hvy)(?=$|[-_,\s])/i.test(clean);
+        const italicFromName = /italic|oblique|slant|[-_](?:it|i|bi|ob)(?=$|[-_,\s])/i.test(clean);
+        const bold = Boolean(pdfJsObj?.bold || pdfJsObj?.black || boldFromFlags || boldFromName);
+        const italic = Boolean(pdfJsObj?.italic || italicFromFlags || italicFromName);
+        const fontWeight = /black|heavy|extra[-_ ]?bold|ultra[-_ ]?bold/i.test(clean) ? 800
+          : bold ? 700
+          : /semi[-_ ]?bold|demi/i.test(clean) ? 600
+          : /medium/i.test(clean) ? 500
+          : /light|thin/i.test(clean) ? 300
+          : 400;
+        const rawAsc = typeof desc.ascent === "number" && desc.ascent > 0 ? desc.ascent / 1000
+          : typeof pdfJsObj?.ascent === "number" && pdfJsObj.ascent > 0 ? pdfJsObj.ascent
+          : 0.78;
+        const rawDesc = typeof desc.descent === "number" && desc.descent < 0 ? desc.descent / 1000
+          : typeof pdfJsObj?.descent === "number" && pdfJsObj.descent < 0 ? pdfJsObj.descent
+          : -0.22;
+        const ascent = Math.max(0.55, Math.min(1.15, rawAsc));
+        const descent = Math.max(-0.45, Math.min(-0.08, rawDesc));
+        const fallbackHint = `${flags & 1 ? "monospace" : ""} ${(flags & 2) ? "serif" : ""}`;
+        const matchedFamily = matchWebFontFamily(clean, fallbackHint);
+        return { cleanName: clean, familyHint: hint, bold, italic, fontWeight, ascent, descent, matchedFamily };
+      }
+
+      function isValidSfntBytes(bytes) {
+        if (!bytes || bytes.length < 100) return false;
+        const b0 = bytes[0], b1 = bytes[1], b2 = bytes[2], b3 = bytes[3];
+        const isTtf = b0 === 0x00 && b1 === 0x01 && b2 === 0x00 && b3 === 0x00;
+        const isTrue = b0 === 0x74 && b1 === 0x72 && b2 === 0x75 && b3 === 0x65;
+        const isOtf = b0 === 0x4f && b1 === 0x54 && b2 === 0x54 && b3 === 0x4f;
+        return isTtf || isTrue || isOtf;
+      }
+
+      async function inflatePdfFlateStream(rawBytes) {
+        if (typeof DecompressionStream === "undefined") return null;
+        for (const fmt of ["deflate", "deflate-raw"]) {
+          try {
+            const ds = new DecompressionStream(fmt);
+            const writer = ds.writable.getWriter();
+            writer.write(rawBytes);
+            writer.close();
+            const buf = await new Response(ds.readable).arrayBuffer();
+            const out = new Uint8Array(buf);
+            if (out.length > 0) return out;
+          } catch {}
+        }
+        return null;
+      }
+
+      function parseFontkitSafe(bytes) {
+        if (!window.fontkit || !isValidSfntBytes(bytes)) return null;
+        try {
+          return window.fontkit.create(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
+        } catch {
+          return null;
+        }
+      }
+
+      function checkFontGlyphCoverage(fk, text, expectedWidth = null, fontSize = null) {
+        if (!fk) return { ok: false, missingChars: [], widthRatio: null, noCmap: true };
+        try {
+          if (!fk.cmap) return { ok: false, missingChars: [], widthRatio: null, noCmap: true };
+        } catch {
+          return { ok: false, missingChars: [], widthRatio: null, noCmap: true };
+        }
+        const str = String(text || "");
+        const missing = new Set();
+        for (const ch of str) {
+          if (/\s/.test(ch)) continue;
+          const cp = ch.codePointAt(0);
+          if (cp >= 0xe000 && cp <= 0xf8ff) {
+            missing.add(ch);
+            continue;
+          }
+          let ok = false;
+          try {
+            if (fk.hasGlyphForCodePoint(cp)) {
+              const g = fk.glyphForCodePoint(cp);
+              ok = Boolean(g && g.id !== 0);
+            }
+          } catch {}
+          if (!ok) missing.add(ch);
+        }
+        let widthRatio = null;
+        if (expectedWidth && expectedWidth > 4 && fontSize && fontSize > 0 && str.trim().length >= 3 && missing.size === 0) {
+          try {
+            const run = fk.layout(str.trim());
+            const estW = (run.advanceWidth / fk.unitsPerEm) * fontSize;
+            if (estW > 0) widthRatio = estW / expectedWidth;
+          } catch {}
+        }
+        return {
+          ok: missing.size === 0 && (widthRatio === null || (widthRatio >= 0.62 && widthRatio <= 1.6)),
+          missingChars: Array.from(missing),
+          widthRatio
+        };
+      }
+
+      async function extractPdfEmbeddedFonts(pdfBytes) {
+        state.embeddedFonts.clear();
+        if (!window.PDFLib) return;
+        try {
+          const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRawStream, PDFNumber } = window.PDFLib;
+          const pdfDoc = await PDFDocument.load(pdfBytes.slice(0), { ignoreEncryption: true });
+          const numOf = (d, k) => {
+            const v = d?.lookupMaybe?.(PDFName.of(k), PDFNumber);
+            return v ? v.asNumber() : undefined;
+          };
+
+          const inspectFontDict = async (fontDict) => {
+            if (!fontDict || !(fontDict instanceof PDFDict)) return;
+            const baseFontObj = fontDict.lookup(PDFName.of("BaseFont"));
+            const fullName = baseFontObj ? baseFontObj.toString().replace(/^\//, "").trim() : "";
+            if (!fullName) return;
+
+            let descTarget = fontDict;
+            const subtype = fontDict.lookup(PDFName.of("Subtype"))?.toString() || "";
+            if (subtype === "/Type0") {
+              const descendants = fontDict.lookupMaybe(PDFName.of("DescendantFonts"), PDFArray);
+              const first = descendants && descendants.size() > 0 ? pdfDoc.context.lookupMaybe(descendants.get(0), PDFDict) : null;
+              if (first) descTarget = first;
+            }
+
+            const fd = descTarget.lookupMaybe(PDFName.of("FontDescriptor"), PDFDict);
+            const descMeta = fd ? {
+              flags: numOf(fd, "Flags"),
+              italicAngle: numOf(fd, "ItalicAngle"),
+              fontWeight: numOf(fd, "FontWeight"),
+              ascent: numOf(fd, "Ascent"),
+              descent: numOf(fd, "Descent")
+            } : {};
+
+            const traits = parseFontTraits(fullName, descMeta, null);
+            const existing = state.embeddedFonts.get(fullName);
+            let fontBytes = existing?.bytes || null;
+            let fk = existing?.fk || null;
+            let source = existing?.source || "descriptor";
+
+            if (fd && !fontBytes) {
+              for (const ffKey of ["FontFile2", "FontFile3"]) {
+                const stream = fd.lookupMaybe(PDFName.of(ffKey), PDFRawStream);
+                if (!stream) continue;
+                const filter = stream.dict.lookup(PDFName.of("Filter"));
+                const filterStr = filter ? filter.toString() : "";
+                let decoded = null;
+                if (!filter) {
+                  decoded = stream.contents;
+                } else if (filterStr === "/FlateDecode" || filterStr === "[ /FlateDecode ]") {
+                  decoded = await inflatePdfFlateStream(stream.contents);
+                }
+                if (decoded && isValidSfntBytes(decoded)) {
+                  const candidateFk = parseFontkitSafe(decoded);
+                  if (candidateFk || ffKey === "FontFile2") {
+                    fontBytes = decoded;
+                    fk = candidateFk;
+                    source = "pdflib";
+                    break;
+                  }
+                }
+              }
+            }
+
+            // Refine metrics from actual parsed fontkit table when available
+            if (fk && fk.unitsPerEm) {
+              if (fk.ascent > 0) traits.ascent = Math.max(0.55, Math.min(1.15, fk.ascent / fk.unitsPerEm));
+              if (fk.descent < 0) traits.descent = Math.max(-0.45, Math.min(-0.08, fk.descent / fk.unitsPerEm));
+            }
+
+            state.embeddedFonts.set(fullName, {
+              key: fullName,
+              fullName,
+              cleanName: traits.cleanName,
+              familyHint: traits.familyHint,
+              matchedFamily: traits.matchedFamily,
+              bold: traits.bold,
+              italic: traits.italic,
+              fontWeight: traits.fontWeight,
+              ascent: traits.ascent,
+              descent: traits.descent,
+              bytes: fontBytes,
+              fk,
+              source,
+              cmapTrusted: Boolean(fontBytes && fk && fk.cmap),
+              widthChecksPassed: 0,
+              widthChecksFailed: 0,
+              cssFamily: existing?.cssFamily || null,
+              loaded: existing?.loaded || false
+            });
+          };
+
+          for (const page of pdfDoc.getPages()) {
+            const resources = page.node.Resources?.();
+            const fontDict = resources?.lookupMaybe?.(PDFName.of("Font"), PDFDict);
+            if (!fontDict) continue;
+            for (const [, ref] of fontDict.entries()) {
+              try {
+                const fd = pdfDoc.context.lookupMaybe(ref, PDFDict);
+                await inspectFontDict(fd);
+              } catch {}
+            }
+          }
+        } catch (err) {
+          console.warn("Font extraction skipped:", err);
+        }
+        refreshFontFamilySelect();
+      }
+
+      function findEmbeddedFontEntry(fontObj, itemFontName) {
+        const rawName = fontObj?.name || itemFontName || "";
+        const clean = stripSubsetPrefix(rawName);
+        if (rawName && state.embeddedFonts.has(rawName)) return state.embeddedFonts.get(rawName);
+        // Match stripped name (preferring entry that actually has usable SFNT bytes)
+        let best = null;
+        for (const entry of state.embeddedFonts.values()) {
+          if (entry.cleanName === clean) {
+            if (!best || (entry.bytes && !best.bytes)) best = entry;
+          }
+        }
+        if (best) {
+          // If pdf-lib didn't extract bytes (e.g. Type1/CFF or Flate array), try PDF.js sanitized data
+          if (!best.bytes && fontObj?.data && isValidSfntBytes(fontObj.data)) {
+            const copy = new Uint8Array(fontObj.data);
+            const fk = parseFontkitSafe(copy);
+            if (fk) {
+              best.bytes = copy;
+              best.fk = fk;
+              best.source = "pdfjs";
+              best.cmapTrusted = Boolean(fk.cmap);
+            }
+          }
+          return best;
+        }
+        if (!rawName) return null;
+        const traits = parseFontTraits(rawName, {}, fontObj);
+        const bytes = fontObj?.data && isValidSfntBytes(fontObj.data) ? new Uint8Array(fontObj.data) : null;
+        const fk = bytes ? parseFontkitSafe(bytes) : null;
+        if (fk && fk.unitsPerEm) {
+          if (fk.ascent > 0) traits.ascent = Math.max(0.55, Math.min(1.15, fk.ascent / fk.unitsPerEm));
+          if (fk.descent < 0) traits.descent = Math.max(-0.45, Math.min(-0.08, fk.descent / fk.unitsPerEm));
+        }
+        const entry = {
+          key: rawName,
+          fullName: rawName,
+          cleanName: traits.cleanName,
+          familyHint: traits.familyHint,
+          matchedFamily: traits.matchedFamily,
+          bold: traits.bold,
+          italic: traits.italic,
+          fontWeight: traits.fontWeight,
+          ascent: traits.ascent,
+          descent: traits.descent,
+          bytes,
+          fk,
+          source: bytes ? "pdfjs" : "pdfjs-meta",
+          cmapTrusted: Boolean(fk && fk.cmap),
+          widthChecksPassed: 0,
+          widthChecksFailed: 0,
+          cssFamily: null,
+          loaded: false
+        };
+        state.embeddedFonts.set(rawName, entry);
+        return entry;
+      }
+
+      function findMatchingEmbeddedFont(familyHint, bold, italic) {
+        const target = String(familyHint || "").toLowerCase();
+        if (!target) return null;
+        let best = null;
+        for (const entry of state.embeddedFonts.values()) {
+          if (!entry.bytes || !entry.cmapTrusted) continue;
+          if ((entry.familyHint || "").toLowerCase() !== target) continue;
+          if (Boolean(entry.bold) === Boolean(bold) && Boolean(entry.italic) === Boolean(italic)) {
+            if (!best || (!best.fk && entry.fk)) best = entry;
+          }
+        }
+        return best;
+      }
+
+      function styleVariantKey(bold, italic) {
+        if (bold && italic) return "BI";
+        if (bold) return "B";
+        if (italic) return "I";
+        return "R";
+      }
+
+      async function registerFontFaceBinary(cssName, bytes) {
+        if (typeof FontFace === "undefined" || !document.fonts) return false;
+        try {
+          const ff = new FontFace(cssName, bytes.slice(0), { weight: "normal", style: "normal" });
+          await ff.load();
+          document.fonts.add(ff);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      async function ensureWebFontLoaded(family, bold, italic) {
+        const cat = WEB_FONT_CATALOG[family];
+        if (!cat) return null;
+        const vk = styleVariantKey(bold, italic);
+        const cacheKey = `${family}_${vk}`;
+        const existing = state.webFonts.get(cacheKey);
+        if (existing) return existing;
+        if (state.fontLoadPromises.has(cacheKey)) return state.fontLoadPromises.get(cacheKey);
+
+        const p = (async () => {
+          try {
+            const url = cat.urls[vk] || cat.urls.R;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const bytes = new Uint8Array(await res.arrayBuffer());
+            if (!isValidSfntBytes(bytes)) throw new Error("Invalid font binary");
+            const fk = parseFontkitSafe(bytes);
+            const cssFamily = `PdfMatch_${family}_${vk}`;
+            const loaded = await registerFontFaceBinary(cssFamily, bytes);
+            const entry = { key: cacheKey, family, vk, bytes, fk, cssFamily, loaded };
+            state.webFonts.set(cacheKey, entry);
+            return entry;
+          } catch {
+            return null;
+          } finally {
+            state.fontLoadPromises.delete(cacheKey);
+          }
+        })();
+
+        state.fontLoadPromises.set(cacheKey, p);
+        return p;
+      }
+
+      async function ensureEmbeddedFontFace(entry) {
+        if (!entry || !entry.bytes) return false;
+        if (entry.loaded && entry.cssFamily) return true;
+        if (state.fontLoadPromises.has("emb:" + entry.key)) return state.fontLoadPromises.get("emb:" + entry.key);
+        const p = (async () => {
+          const cssFamily = `PdfEmb_${++state.fontFaceSeq}`;
+          const ok = await registerFontFaceBinary(cssFamily, entry.bytes);
+          if (ok) {
+            entry.cssFamily = cssFamily;
+            entry.loaded = true;
+          }
+          state.fontLoadPromises.delete("emb:" + entry.key);
+          return ok;
+        })();
+        state.fontLoadPromises.set("emb:" + entry.key, p);
+        return p;
+      }
+
+      function refreshFontFamilySelect() {
+        if (!el.propFontFamily) return;
+        const prevVal = el.propFontFamily.value;
+        el.propFontFamily.innerHTML = "";
+
+        const embItems = Array.from(state.embeddedFonts.values())
+          .filter((e) => e.bytes && e.cmapTrusted)
+          .sort((a, b) => a.cleanName.localeCompare(b.cleanName));
+        if (embItems.length > 0) {
+          const grp = document.createElement("optgroup");
+          grp.label = "Document Fonts (Exact PDF)";
+          for (const e of embItems) {
+            const opt = document.createElement("option");
+            opt.value = `embedded:${e.key}`;
+            opt.textContent = `${e.cleanName} (Embedded)`;
+            grp.appendChild(opt);
+          }
+          el.propFontFamily.appendChild(grp);
+        }
+
+        const customItems = Array.from(state.customFonts.values());
+        if (customItems.length > 0) {
+          const grp = document.createElement("optgroup");
+          grp.label = "Custom Uploaded Fonts";
+          for (const c of customItems) {
+            const opt = document.createElement("option");
+            opt.value = `custom:${c.key}`;
+            opt.textContent = c.label;
+            grp.appendChild(opt);
+          }
+          el.propFontFamily.appendChild(grp);
+        }
+
+        const stdGrp = document.createElement("optgroup");
+        stdGrp.label = "Matched & Built-in Fonts";
+        const stdList = [
+          ["Carlito", "Calibri (Carlito)"],
+          ["Arimo", "Arial (Arimo)"],
+          ["Caladea", "Cambria (Caladea)"],
+          ["Tinos", "Times New Roman (Tinos)"],
+          ["Cousine", "Courier New (Cousine)"],
+          ["Roboto", "Roboto"],
+          ["Lato", "Lato"],
+          ["Poppins", "Poppins"],
+          ["Helvetica", "Helvetica (Built-in)"],
+          ["Times", "Times Roman (Built-in)"],
+          ["Courier", "Courier (Built-in)"]
+        ];
+        for (const [val, label] of stdList) {
+          const opt = document.createElement("option");
+          opt.value = val;
+          opt.textContent = label;
+          stdGrp.appendChild(opt);
+        }
+        el.propFontFamily.appendChild(stdGrp);
+
+        if (prevVal && Array.from(el.propFontFamily.options).some((o) => o.value === prevVal)) {
+          el.propFontFamily.value = prevVal;
+        }
+      }
+
+      function getPreviewFontSpecForField(f) {
+        const fam = f.fontFamily || "Arimo";
+        const bold = Boolean(f.bold);
+        const italic = Boolean(f.italic);
+        const vk = styleVariantKey(bold, italic);
+        const origLabel = f.detectedFontName ? stripSubsetPrefix(f.detectedFontName) : "";
+
+        // 1. Custom uploaded font
+        if (fam.startsWith("custom:")) {
+          const c = state.customFonts.get(fam.slice(7));
+          if (c) {
+            return {
+              cssFamily: c.loaded ? `'${c.cssFamily}', sans-serif` : "sans-serif",
+              fontWeight: bold ? "700" : "400",
+              fontStyle: italic ? "italic" : "normal",
+              statusKind: "is-exact",
+              statusText: `Custom font: ${c.label}`,
+              effectiveFamily: fam,
+              ascentRatio: c.ascentRatio || f.ascentRatio || 0.78
+            };
+          }
+        }
+
+        // 2. Embedded PDF font (if trusted AND covers all characters in current text AND matches bold/italic)
+        if (fam.startsWith("embedded:")) {
+          const entry = state.embeddedFonts.get(fam.slice(9));
+          if (entry && entry.bytes && entry.cmapTrusted) {
+            const styleMatches = Boolean(entry.bold) === bold && Boolean(entry.italic) === italic;
+            const cov = entry.fk ? checkFontGlyphCoverage(entry.fk, f.text || "") : { ok: true, missingChars: [] };
+            if (styleMatches && cov.ok) {
+              const fb = WEB_FONT_CATALOG[entry.matchedFamily]?.cssFallback || STANDARD_CSS_FALLBACKS[entry.matchedFamily] || "sans-serif";
+              return {
+                cssFamily: entry.loaded && entry.cssFamily ? `'${entry.cssFamily}', ${fb}` : fb,
+                fontWeight: "400", // already baked into the embedded glyph outlines
+                fontStyle: "normal",
+                statusKind: "is-exact",
+                statusText: `Exact PDF font: ${entry.cleanName}`,
+                effectiveFamily: fam,
+                ascentRatio: entry.ascent || f.ascentRatio || 0.78
+              };
+            }
+            // Fall back cleanly to metric-matched static TTF when subset misses newly typed chars or style changed
+            const fbFam = f.fallbackFamily || entry.matchedFamily || "Arimo";
+            const webEntry = state.webFonts.get(`${fbFam}_${vk}`);
+            const cat = WEB_FONT_CATALOG[fbFam];
+            const reason = cov.noCmap
+              ? "no Unicode cmap"
+              : !cov.ok && cov.missingChars.length
+              ? `subset missing "${cov.missingChars.slice(0, 4).join("")}"`
+              : "style variant";
+            return {
+              cssFamily: webEntry?.loaded ? `'${webEntry.cssFamily}', ${cat.cssFallback}` : (cat?.cssFallback || STANDARD_CSS_FALLBACKS[fbFam] || "sans-serif"),
+              fontWeight: webEntry?.loaded ? "400" : (bold ? "700" : "400"),
+              fontStyle: webEntry?.loaded ? "normal" : (italic ? "italic" : "normal"),
+              statusKind: "is-fallback",
+              statusText: `${entry.cleanName} → ${cat?.label || fbFam} (${reason})`,
+              effectiveFamily: fbFam,
+              ascentRatio: (webEntry?.fk?.unitsPerEm && webEntry.fk.ascent > 0 ? webEntry.fk.ascent / webEntry.fk.unitsPerEm : f.ascentRatio || 0.78)
+            };
+          }
+        }
+
+        // 3. Metric-matched static TTF catalog (Carlito, Arimo, Caladea, Tinos, Cousine, Roboto, Lato, Poppins)
+        const cat = WEB_FONT_CATALOG[fam];
+        if (cat) {
+          const webEntry = state.webFonts.get(`${fam}_${vk}`);
+          return {
+            cssFamily: webEntry?.loaded ? `'${webEntry.cssFamily}', ${cat.cssFallback}` : cat.cssFallback,
+            fontWeight: webEntry?.loaded ? "400" : (bold ? "700" : "400"),
+            fontStyle: webEntry?.loaded ? "normal" : (italic ? "italic" : "normal"),
+            statusKind: origLabel ? "is-matched" : "",
+            statusText: origLabel ? `Matched: ${origLabel} → ${cat.label}` : `Font: ${cat.label}`,
+            effectiveFamily: fam,
+            ascentRatio: (webEntry?.fk?.unitsPerEm && webEntry.fk.ascent > 0 ? webEntry.fk.ascent / webEntry.fk.unitsPerEm : f.ascentRatio || 0.78)
+          };
+        }
+
+        // 4. Built-in Standard PDF Fonts
+        return {
+          cssFamily: STANDARD_CSS_FALLBACKS[fam] || "Helvetica, Arial, sans-serif",
+          fontWeight: bold ? "700" : "400",
+          fontStyle: italic ? "italic" : "normal",
+          statusKind: origLabel ? "is-matched" : "",
+          statusText: origLabel ? `Matched: ${origLabel} → ${fam}` : `Font: ${fam} (Built-in)`,
+          effectiveFamily: fam,
+          ascentRatio: f.ascentRatio || 0.78
+        };
+      }
+
+      async function ensureFontLoadedForPreview(f) {
+        if (!f) return;
+        let changed = false;
+        const fam = f.fontFamily || "Arimo";
+
+        if (fam.startsWith("embedded:")) {
+          const entry = state.embeddedFonts.get(fam.slice(9));
+          if (entry && entry.bytes && !entry.loaded) {
+            if (await ensureEmbeddedFontFace(entry)) changed = true;
+          }
+          // Also warm the fallback web font if subset coverage might be incomplete
+          const fbFam = f.fallbackFamily || entry?.matchedFamily;
+          if (fbFam && WEB_FONT_CATALOG[fbFam] && !state.webFonts.get(`${fbFam}_${styleVariantKey(f.bold, f.italic)}`)) {
+            if (await ensureWebFontLoaded(fbFam, f.bold, f.italic)) changed = true;
+          }
+        } else if (WEB_FONT_CATALOG[fam]) {
+          if (!state.webFonts.get(`${fam}_${styleVariantKey(f.bold, f.italic)}`)) {
+            if (await ensureWebFontLoaded(fam, f.bold, f.italic)) changed = true;
+          }
+        }
+
+        if (!changed) return;
+        if (state.editingFieldId === f.id) {
+          applyInlineFieldStyleUpdate(f);
+        } else {
+          renderPageOverlays(f.page);
+        }
+        if (state.selectedFieldId === f.id) refreshFieldInspector();
+      }
+
+      const _measureCanvas = document.createElement("canvas");
+      const _measureCtx = _measureCanvas.getContext("2d");
+      function measureRenderedAscent(cssFont, fontSizePx, fallbackRatio = 0.78) {
+        try {
+          _measureCtx.font = cssFont;
+          const m = _measureCtx.measureText("M");
+          if (typeof m.fontBoundingBoxAscent === "number" && m.fontBoundingBoxAscent > 0) {
+            return m.fontBoundingBoxAscent;
+          }
+        } catch {}
+        return fontSizePx * fallbackRatio;
+      }
+
+      function normalizePdfColorArg(fn, args, ops) {
+        if (fn === ops.setFillGray) {
+          const g = Math.max(0, Math.min(1, Number(args[0]) || 0));
+          return rgbToHex(g * 255, g * 255, g * 255);
+        }
+        if (fn === ops.setFillRGBColor) {
+          if (typeof args[0] === "string" && /^#[0-9a-f]{6}$/i.test(args[0])) return args[0].toLowerCase();
+          if (args[0] && typeof args[0].length === "number" && args[0].length >= 3) {
+            const a = args[0];
+            const scale = (a[0] <= 1 && a[1] <= 1 && a[2] <= 1 && !(args[0] instanceof Uint8ClampedArray)) ? 255 : 1;
+            return rgbToHex(a[0] * scale, a[1] * scale, a[2] * scale);
+          }
+          if (args.length >= 3) {
+            const r = Number(args[0]) || 0, g = Number(args[1]) || 0, b = Number(args[2]) || 0;
+            const scale = (r <= 1 && g <= 1 && b <= 1) ? 255 : 1;
+            return rgbToHex(r * scale, g * scale, b * scale);
+          }
+        }
+        if (fn === ops.setFillCMYKColor && args.length >= 4) {
+          const c = Number(args[0]) || 0, m = Number(args[1]) || 0, y = Number(args[2]) || 0, k = Number(args[3]) || 0;
+          return rgbToHex(255 * (1 - c) * (1 - k), 255 * (1 - m) * (1 - k), 255 * (1 - y) * (1 - k));
+        }
+        return null;
+      }
+
+      function colorChroma(hex) {
+        const c = hexToRgb01(hex || "#000000");
+        return Math.round((Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b)) * 255);
+      }
+
+      function colorDistance(hexA, hexB) {
+        const a = hexToRgb01(hexA || "#000000");
+        const b = hexToRgb01(hexB || "#ffffff");
+        return Math.hypot((a.r - b.r) * 255, (a.g - b.g) * 255, (a.b - b.b) * 255);
+      }
+
+      async function extractPageTextColors(page, vp1) {
+        const ops = window.pdfjsLib?.OPS;
+        if (!ops) return [];
+        try {
+          const opList = await page.getOperatorList();
+          const mul = window.pdfjsLib.Util.transform;
+          const entries = [];
+          const stack = [];
+          let ctm = [1, 0, 0, 1, 0, 0];
+          let fillColor = "#000000";
+          let tm = [1, 0, 0, 1, 0, 0];
+          let tlm = [1, 0, 0, 1, 0, 0];
+          let leading = 0;
+
+          for (let i = 0; i < opList.fnArray.length; i++) {
+            const fn = opList.fnArray[i];
+            const args = opList.argsArray[i] || [];
+            if (fn === ops.save) {
+              stack.push({ ctm: ctm.slice(), fillColor });
+            } else if (fn === ops.restore) {
+              const prev = stack.pop();
+              if (prev) { ctm = prev.ctm; fillColor = prev.fillColor; }
+            } else if (fn === ops.paintFormXObjectBegin) {
+              stack.push({ ctm: ctm.slice(), fillColor });
+              if (args[0] && args[0].length >= 6) ctm = mul(ctm, args[0]);
+            } else if (fn === ops.paintFormXObjectEnd) {
+              const prev = stack.pop();
+              if (prev) { ctm = prev.ctm; fillColor = prev.fillColor; }
+            } else if (fn === ops.transform && args.length >= 6) {
+              ctm = mul(ctm, args);
+            } else if (fn === ops.setFillRGBColor || fn === ops.setFillGray || fn === ops.setFillCMYKColor) {
+              const hex = normalizePdfColorArg(fn, args, ops);
+              if (hex) fillColor = hex;
+            } else if (fn === ops.beginText) {
+              tm = [1, 0, 0, 1, 0, 0];
+              tlm = [1, 0, 0, 1, 0, 0];
+            } else if (fn === ops.setLeading) {
+              leading = Number(args[0]) || 0;
+            } else if (fn === ops.setTextMatrix && args.length >= 6) {
+              tm = args.slice(0, 6);
+              tlm = args.slice(0, 6);
+            } else if (fn === ops.moveText && args.length >= 2) {
+              tlm = mul(tlm, [1, 0, 0, 1, Number(args[0]) || 0, Number(args[1]) || 0]);
+              tm = tlm.slice();
+            } else if (fn === ops.setLeadingMoveText && args.length >= 2) {
+              leading = -(Number(args[1]) || 0);
+              tlm = mul(tlm, [1, 0, 0, 1, Number(args[0]) || 0, Number(args[1]) || 0]);
+              tm = tlm.slice();
+            } else if (fn === ops.nextLine) {
+              tlm = mul(tlm, [1, 0, 0, 1, 0, -leading]);
+              tm = tlm.slice();
+            } else if (fn === ops.showText || fn === ops.showSpacedText || fn === ops.nextLineShowText || fn === ops.nextLineSetSpacingShowText) {
+              if (fn === ops.nextLineShowText || fn === ops.nextLineSetSpacingShowText) {
+                tlm = mul(tlm, [1, 0, 0, 1, 0, -leading]);
+                tm = tlm.slice();
+              }
+              const m = mul(vp1.transform, mul(ctm, tm));
+              entries.push({ x: m[4], y: m[5], color: fillColor });
+            }
+          }
+          return entries;
+        } catch {
+          return [];
+        }
+      }
+
+      function sampleTextColor(pageNum, x1x, y1x, w1x, h1x, bgHex) {
+        const canvas = state.pageCanvases.get(pageNum);
+        const vpObj = state.pageViewports.get(pageNum);
+        if (!canvas || !vpObj) return "#000000";
+        try {
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          const scaleX = canvas.width / vpObj.unscaled.width;
+          const scaleY = canvas.height / vpObj.unscaled.height;
+          const sx = Math.max(0, Math.floor(x1x * scaleX));
+          const sy = Math.max(0, Math.floor(y1x * scaleY));
+          const sw = Math.max(1, Math.min(canvas.width - sx, Math.ceil(w1x * scaleX)));
+          const sh = Math.max(1, Math.min(canvas.height - sy, Math.ceil(h1x * scaleY)));
+          const data = ctx.getImageData(sx, sy, sw, sh).data;
+          const bg = hexToRgb01(bgHex || "#ffffff");
+          const br = bg.r * 255, bgG = bg.g * 255, bb = bg.b * 255;
+
+          const samples = [];
+          const stride = Math.max(1, Math.floor((sw * sh) / 2400));
+          for (let i = 0; i < data.length; i += 4 * stride) {
+            if (data[i + 3] < 200) continue;
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            const dist = Math.hypot(r - br, g - bgG, b - bb);
+            if (dist < 42) continue;
+            samples.push({ dist, r, g, b });
+          }
+          if (!samples.length) return "#000000";
+          samples.sort((a, b) => b.dist - a.dist);
+          const take = Math.max(1, Math.min(samples.length, Math.ceil(samples.length * 0.18)));
+          let rs = 0, gs = 0, bs = 0;
+          for (let i = 0; i < take; i++) {
+            rs += samples[i].r;
+            gs += samples[i].g;
+            bs += samples[i].b;
+          }
+          const avgR = rs / take, avgG = gs / take, avgB = bs / take;
+          // Snap very dark near-black ink to pure #000000 cleanly
+          if (avgR < 22 && avgG < 22 && avgB < 22) return "#000000";
+          return rgbToHex(avgR, avgG, avgB);
+        } catch {
+          return "#000000";
+        }
+      }
+
       // ==================== PDF TEXT DETECTION (CLICK-TO-EDIT EXISTING TEXT) ====================
       async function detectPageTextBlocks(page, pageNum) {
         const vp1 = page.getViewport({ scale: 1 });
         const tc = await page.getTextContent();
+        const opColors = await extractPageTextColors(page, vp1);
+        state.pageTextColors.set(pageNum, opColors);
         const styles = tc.styles || {};
         const rawItems = [];
 
         for (const item of tc.items || []) {
           if (!item.str || !item.str.trim()) continue;
           const m = window.pdfjsLib.Util.transform(vp1.transform, item.transform);
-          const fontHeight = Math.max(6, Math.hypot(m[2], m[3]) || item.height || 11);
+          const fontHeight = Math.max(4, Math.hypot(m[2], m[3]) || item.height || 11);
           const x = m[4];
           const baselineY = m[5];
           const w = Math.max(4, item.width || (item.str.length * fontHeight * 0.5));
           const styleInfo = styles[item.fontName] || {};
-          const fontDesc = `${item.fontName || ""} ${styleInfo.fontFamily || ""}`;
+
+          let fontObj = null;
+          try {
+            if (page.commonObjs?.has?.(item.fontName)) fontObj = page.commonObjs.get(item.fontName);
+          } catch {}
+
+          const embEntry = findEmbeddedFontEntry(fontObj, item.fontName);
+          const realName = embEntry?.fullName || fontObj?.name || item.fontName || "";
+          const traits = embEntry || parseFontTraits(`${realName} ${styleInfo.fontFamily || ""}`, {}, fontObj);
+
+          // Check embedded font's cmap sanity on real PDF text runs
+          if (embEntry && embEntry.bytes && embEntry.fk) {
+            const cov = checkFontGlyphCoverage(embEntry.fk, item.str, w, fontHeight);
+            if (!cov.ok && cov.widthRatio !== null && (cov.widthRatio < 0.62 || cov.widthRatio > 1.6)) {
+              embEntry.widthChecksFailed++;
+              if (embEntry.widthChecksFailed > embEntry.widthChecksPassed) embEntry.cmapTrusted = false;
+            } else if (cov.ok && item.str.trim().length >= 3) {
+              embEntry.widthChecksPassed++;
+              if (embEntry.widthChecksFailed === 0) embEntry.cmapTrusted = true;
+            }
+          }
+
+          // Match exact operator-list fill color near (x, baselineY)
+          let opColor = null;
+          let bestDist = Infinity;
+          for (const ce of opColors) {
+            const dy = Math.abs(ce.y - baselineY);
+            if (dy > Math.max(2.5, fontHeight * 0.35)) continue;
+            const dx = Math.abs(ce.x - x);
+            const d = dx + dy * 3;
+            if (d < bestDist && dx <= Math.max(28, w + 12)) {
+              bestDist = d;
+              opColor = ce.color;
+            }
+          }
+
+          const ascentRatio = traits.ascent || 0.78;
+          const descentRatio = traits.descent || -0.22;
+          const blockY = baselineY - fontHeight * ascentRatio;
+          const blockH = Math.max(fontHeight * 1.12, fontHeight * (ascentRatio - descentRatio));
+
           rawItems.push({
             x,
             baselineY,
-            y: baselineY - fontHeight * 0.88,
+            y: blockY,
             w,
-            h: fontHeight * 1.15,
+            h: blockH,
             fontHeight,
             str: item.str,
-            bold: /bold|black|heavy|700/i.test(fontDesc),
-            fontFamily: /times|serif/i.test(fontDesc) && !/sans/i.test(fontDesc)
-              ? "Times"
-              : /courier|mono/i.test(fontDesc)
-              ? "Courier"
-              : "Helvetica"
+            bold: Boolean(traits.bold),
+            italic: Boolean(traits.italic),
+            ascentRatio,
+            descentRatio,
+            detectedFontName: embEntry?.cleanName || stripSubsetPrefix(realName),
+            embeddedFontKey: embEntry?.key || null,
+            fallbackFamily: traits.matchedFamily || "Arimo",
+            fontFamily: (embEntry?.bytes && embEntry?.cmapTrusted) ? `embedded:${embEntry.key}` : (traits.matchedFamily || "Arimo"),
+            opColor,
+            fontKey: `${embEntry?.key || traits.cleanName}|${traits.bold ? "B" : ""}${traits.italic ? "I" : ""}`
           });
         }
 
@@ -2532,11 +3547,13 @@
         const blocks = [];
         for (const it of rawItems) {
           const prev = blocks[blocks.length - 1];
-          const sameLine = prev && Math.abs(prev.baselineY - it.baselineY) <= Math.max(3, prev.fontHeight * 0.35);
-          const closeX = prev && it.x - (prev.x + prev.w) <= Math.max(12, prev.fontHeight * 1.3);
-          const sameSize = prev && Math.abs(prev.fontHeight - it.fontHeight) <= 2.2;
+          const sameLine = prev && Math.abs(prev.baselineY - it.baselineY) <= Math.max(2.5, prev.fontHeight * 0.32);
+          const closeX = prev && it.x - (prev.x + prev.w) <= Math.max(12, prev.fontHeight * 1.25);
+          const sameSize = prev && Math.abs(prev.fontHeight - it.fontHeight) <= 1.2;
+          const sameStyle = prev && prev.fontKey === it.fontKey;
+          const sameColor = prev && (!prev.opColor || !it.opColor || colorDistance(prev.opColor, it.opColor) <= 18);
 
-          if (sameLine && closeX && sameSize) {
+          if (sameLine && closeX && sameSize && sameStyle && sameColor) {
             const gap = it.x - (prev.x + prev.w);
             const needsSpace = gap > prev.fontHeight * 0.16 && !prev.text.endsWith(" ") && !it.str.startsWith(" ");
             prev.text += (needsSpace ? " " : "") + it.str;
@@ -2544,6 +3561,7 @@
             prev.w = newRight - prev.x;
             prev.y = Math.min(prev.y, it.y);
             prev.h = Math.max(prev.h, it.h);
+            if (!prev.opColor && it.opColor) prev.opColor = it.opColor;
           } else {
             blocks.push({
               id: `tb_${pageNum}_${blocks.length}`,
@@ -2554,16 +3572,50 @@
               h: it.h,
               baselineY: it.baselineY,
               fontHeight: it.fontHeight,
-              fontSize: Math.max(6, Math.min(72, Math.round(it.fontHeight))),
+              fontSize: Math.max(4, Math.min(96, Math.round(it.fontHeight * 10) / 10)),
               fontFamily: it.fontFamily,
+              fallbackFamily: it.fallbackFamily,
+              detectedFontName: it.detectedFontName,
+              embeddedFontKey: it.embeddedFontKey,
+              fontKey: it.fontKey,
               bold: it.bold,
+              italic: it.italic,
+              ascentRatio: it.ascentRatio,
+              descentRatio: it.descentRatio,
+              opColor: it.opColor,
               text: it.str,
               replaced: false
             });
           }
         }
 
+        // Re-sync block fontFamily in case later items on the same page invalidated a font's cmap
+        for (const blk of blocks) {
+          if (blk.embeddedFontKey) {
+            const emb = state.embeddedFonts.get(blk.embeddedFontKey);
+            blk.fontFamily = (emb?.bytes && emb?.cmapTrusted) ? `embedded:${emb.key}` : (blk.fallbackFamily || "Arimo");
+          }
+        }
+
         state.detectedTextBlocks.set(pageNum, blocks);
+        refreshFontFamilySelect();
+
+        // Compute dominant body font on page 1 so newly added text blends cleanly
+        if (pageNum === 1 && blocks.length > 0) {
+          const tally = new Map();
+          for (const b of blocks) {
+            const k = `${b.fontFamily}|${b.fallbackFamily}|${Math.round(b.fontSize)}`;
+            tally.set(k, (tally.get(k) || 0) + b.text.length);
+          }
+          let bestK = null, bestW = 0;
+          for (const [k, wt] of tally.entries()) {
+            if (wt > bestW) { bestW = wt; bestK = k; }
+          }
+          if (bestK) {
+            const [fam, fb, sz] = bestK.split("|");
+            state.primaryDocFont = { fontFamily: fam, fallbackFamily: fb, fontSize: Math.max(8, Math.min(20, Number(sz) || 11)) };
+          }
+        }
       }
 
       function syncDetectedBlockReplacements() {
@@ -2631,25 +3683,43 @@
       function convertTextBlockToEditableField(blk) {
         blk.replaced = true;
         const bgColor = sampleBackgroundColor(blk.page, blk.x, blk.y, blk.w, blk.h);
+        const sampledInk = sampleTextColor(blk.page, blk.x, blk.y, blk.w, blk.h, bgColor);
+        let textColor = blk.opColor || sampledInk || "#000000";
+        // If operator list returned neutral black/gray but canvas ink is distinctly colored (e.g. XObject/pattern), use sampled ink
+        if (blk.opColor && colorChroma(blk.opColor) < 20 && colorChroma(sampledInk) >= 42) {
+          textColor = sampledInk;
+        }
+        const padX = 0.8;
+        const padY = 0.8;
+        const origX = blk.x - padX;
+        const origY = blk.y - padY;
         const f = {
           id: uid(),
           type: "text-edit",
           sourceBlockId: blk.id,
           page: blk.page,
-          origX: blk.x - 1,
-          origY: blk.y - 1,
-          origW: blk.w + 3,
-          origH: blk.h + 2,
-          x: blk.x - 1,
-          y: blk.y - 1,
-          w: Math.max(48, blk.w + 18),
-          h: Math.max(18, blk.h + 3),
+          origX,
+          origY,
+          origW: blk.w + padX * 2.2,
+          origH: blk.h + padY * 2,
+          x: origX,
+          y: origY,
+          w: Math.max(38, blk.w + 14),
+          h: Math.max(14, blk.h + padY * 2),
+          textOffsetX: blk.x - origX,
+          textBaselineOffsetY: blk.baselineY - origY,
+          ascentRatio: blk.ascentRatio || 0.78,
+          descentRatio: blk.descentRatio || -0.22,
           originalText: blk.text,
           text: blk.text,
-          fontFamily: blk.fontFamily || "Helvetica",
+          fontFamily: blk.fontFamily || blk.fallbackFamily || "Arimo",
+          fallbackFamily: blk.fallbackFamily || "Arimo",
+          detectedFontName: blk.detectedFontName || "",
+          embeddedFontKey: blk.embeddedFontKey || null,
           fontSize: blk.fontSize || 12,
           bold: Boolean(blk.bold),
-          color: "#0f172a",
+          italic: Boolean(blk.italic),
+          color: textColor,
           coverColor: bgColor,
           opacity: 1
         };
@@ -2657,6 +3727,7 @@
         state.selectedFieldId = f.id;
         state.editingFieldId = f.id;
         pushHistory();
+        ensureFontLoadedForPreview(f);
         renderDetectedTextLayer(blk.page);
         renderPageOverlays(blk.page);
         updateThumbBadges();
@@ -2685,9 +3756,12 @@
             state.fields = [];
             state.selectedFieldId = null;
             state.editingFieldId = null;
+            state.primaryDocFont = null;
             state.history = [JSON.stringify({ fields: [], formValues: acroMeta.values })];
             state.historyIndex = 0;
           }
+          state.pageTextColors.clear();
+          await extractPdfEmbeddedFonts(cleanBytes);
 
           if (window.innerWidth <= 820) {
             state.zoom = "fit";
@@ -3173,30 +4247,36 @@
           };
           probe.src = dataUrl;
         } else if (toolType === "text") {
-          const fs = state.defaultFontSize || 12;
+          const fs = state.defaultFontSize || state.primaryDocFont?.fontSize || 12;
+          const fam = state.primaryDocFont?.fontFamily || "Arimo";
+          const fb = state.primaryDocFont?.fallbackFamily || "Arimo";
           const w = Math.max(120, fs * 10), h = Math.max(22, Math.round(fs * 1.75));
           f = {
             id: uid(), type: "text", page: pageNum,
             x: Math.max(4, Math.min(sz.w - w - 4, x1x - 10)),
             y: Math.max(4, Math.min(sz.h - h - 4, y1x - h / 2)),
-            w, h, text: "", fontFamily: "Helvetica", fontSize: fs, bold: false, color: "#0f172a", opacity: 1
+            w, h, text: "", fontFamily: fam, fallbackFamily: fb, fontSize: fs, bold: false, italic: false, color: "#000000", opacity: 1
           };
+          ensureFontLoadedForPreview(f);
         } else if (toolType === "date") {
-          const fs = state.defaultFontSize || 12;
+          const fs = state.defaultFontSize || state.primaryDocFont?.fontSize || 12;
+          const fam = state.primaryDocFont?.fontFamily || "Arimo";
+          const fb = state.primaryDocFont?.fallbackFamily || "Arimo";
           const w = Math.max(100, fs * 8.2), h = Math.max(22, Math.round(fs * 1.75));
           f = {
             id: uid(), type: "date", page: pageNum,
             x: Math.max(4, Math.min(sz.w - w - 4, x1x - 10)),
             y: Math.max(4, Math.min(sz.h - h - 4, y1x - h / 2)),
-            w, h, text: formatDatePreset("iso"), datePreset: "iso", fontFamily: "Helvetica", fontSize: fs, bold: false, color: "#0f172a", opacity: 1
+            w, h, text: formatDatePreset("iso"), datePreset: "iso", fontFamily: fam, fallbackFamily: fb, fontSize: fs, bold: false, italic: false, color: "#000000", opacity: 1
           };
+          ensureFontLoadedForPreview(f);
         } else if (toolType === "check") {
           const w = 24, h = 24;
           f = {
             id: uid(), type: "check", page: pageNum,
             x: Math.max(4, Math.min(sz.w - w - 4, x1x - w / 2)),
             y: Math.max(4, Math.min(sz.h - h - 4, y1x - h / 2)),
-            w, h, text: "✓", fontFamily: "Helvetica", fontSize: 18, bold: true, color: "#047857", opacity: 1
+            w, h, text: "✓", fontFamily: "Arimo", fallbackFamily: "Arimo", fontSize: 18, bold: true, italic: false, color: "#047857", opacity: 1
           };
         } else if (toolType === "whiteout") {
           const w = customW || 130, h = customH || 24;
@@ -3375,20 +4455,43 @@
             box.appendChild(seal);
           } else {
             // text | text-edit | date | check
-            const fontCss = f.fontFamily === "Times" ? "'Times New Roman', serif" : f.fontFamily === "Courier" ? "'Courier New', monospace" : "Helvetica, Arial, sans-serif";
+            const spec = getPreviewFontSpecForField(f);
+            const fSizePx = (Number(f.fontSize) || 12) * z;
             if (isEditing && (f.type === "text" || f.type === "text-edit" || f.type === "date")) {
               const ta = document.createElement("textarea");
               ta.className = "field-inline-input";
               ta.value = f.text || "";
               ta.placeholder = f.type === "text-edit" ? "(Erased)" : "Type text...";
-              ta.style.fontFamily = fontCss;
-              ta.style.fontSize = `${(f.fontSize || 12) * z}px`;
-              ta.style.fontWeight = f.bold ? "700" : "400";
-              ta.style.color = f.color || "#0f172a";
+              ta.style.fontFamily = spec.cssFamily;
+              ta.style.fontSize = `${fSizePx}px`;
+              ta.style.fontWeight = spec.fontWeight;
+              ta.style.fontStyle = spec.fontStyle;
+              ta.style.color = f.color || "#000000";
+              if (f.type === "text-edit") {
+                ta.style.background = f.coverColor || "#ffffff";
+                const ascentPx = measureRenderedAscent(`${spec.fontStyle} ${spec.fontWeight} ${fSizePx}px ${spec.cssFamily}`, fSizePx, spec.ascentRatio);
+                const rawTopPx = (f.textBaselineOffsetY ?? f.h * 0.78) * z - ascentPx - 1;
+                const maxTopPx = Math.max(0, f.h * z - fSizePx * 1.25);
+                ta.style.paddingTop = `${Math.max(0, Math.min(rawTopPx, maxTopPx))}px`;
+                ta.style.paddingLeft = `${Math.max(0, (f.textOffsetX ?? 0.8) * z)}px`;
+              }
               ta.addEventListener("pointerdown", (ev) => ev.stopPropagation());
               ta.addEventListener("input", () => {
                 f.text = ta.value;
                 if (el.propTextInput && state.selectedFieldId === f.id) el.propTextInput.value = f.text;
+                // Re-check subset glyph coverage live as user types so missing chars immediately show matched fallback!
+                if (f.fontFamily && f.fontFamily.startsWith("embedded:")) {
+                  const nextSpec = getPreviewFontSpecForField(f);
+                  ta.style.fontFamily = nextSpec.cssFamily;
+                  ta.style.fontWeight = nextSpec.fontWeight;
+                  ta.style.fontStyle = nextSpec.fontStyle;
+                  ensureFontLoadedForPreview(f);
+                  if (state.selectedFieldId === f.id && el.propFontMatchInfo) {
+                    el.propFontMatchInfo.className = "font-match-info " + (nextSpec.statusKind || "");
+                    el.propFontMatchInfo.textContent = nextSpec.statusText;
+                    el.propFontMatchInfo.title = nextSpec.statusText;
+                  }
+                }
               });
               ta.addEventListener("blur", () => {
                 if (state.editingFieldId === f.id) {
@@ -3411,13 +4514,20 @@
               } catch {}
             } else {
               const textEl = document.createElement("div");
-              textEl.className = "field-text-content";
+              const isMultiline = /\r?\n/.test(f.text || "");
+              textEl.className = "field-text-content" + (isMultiline ? " is-multiline" : "");
               const isEmptyNewText = f.type === "text" && !f.text;
               textEl.textContent = f.text || (f.type === "text-edit" ? "" : "Tap to type...");
-              textEl.style.fontFamily = fontCss;
-              textEl.style.fontSize = `${(f.fontSize || 12) * z}px`;
-              textEl.style.fontWeight = f.bold ? "700" : "400";
-              textEl.style.color = isEmptyNewText ? "#94a3b8" : (f.color || "#0f172a");
+              textEl.style.fontFamily = spec.cssFamily;
+              textEl.style.fontSize = `${fSizePx}px`;
+              textEl.style.fontWeight = spec.fontWeight;
+              textEl.style.fontStyle = spec.fontStyle;
+              textEl.style.color = isEmptyNewText ? "#94a3b8" : (f.color || "#000000");
+              if (f.type === "text-edit") {
+                const ascentPx = measureRenderedAscent(`${spec.fontStyle} ${spec.fontWeight} ${fSizePx}px ${spec.cssFamily}`, fSizePx, spec.ascentRatio);
+                textEl.style.left = `${(f.textOffsetX ?? 0.8) * z}px`;
+                textEl.style.top = `${(f.textBaselineOffsetY ?? f.h * 0.78) * z - ascentPx}px`;
+              }
               if (isEmptyNewText) textEl.style.border = "1px dashed rgba(29, 78, 216, 0.4)";
               if (f.type === "check") textEl.style.justifyContent = "center";
               box.appendChild(textEl);
@@ -3427,6 +4537,7 @@
                   ev.stopPropagation();
                   state.selectedFieldId = f.id;
                   state.editingFieldId = f.id;
+                  ensureFontLoadedForPreview(f);
                   renderPageOverlays(f.page);
                   syncFontSteppersUI();
                 });
@@ -3441,10 +4552,11 @@
           bar.innerHTML = `
             ${isTextLike ? `
               <button type="button" class="field-action-btn" data-act="fontDec" title="Decrease Font Size">A−</button>
-              <span class="field-size-readout">${f.fontSize || 12}pt</span>
+              <span class="field-size-readout">${formatFontSize(f.fontSize || 12)}</span>
               <button type="button" class="field-action-btn" data-act="fontInc" title="Increase Font Size">A+</button>
               <span class="bar-sep"></span>
               <button type="button" class="field-action-btn ${f.bold ? "active" : ""}" data-act="bold" title="Bold">B</button>
+              <button type="button" class="field-action-btn ${f.italic ? "active" : ""}" data-act="italic" title="Italic" style="font-style:italic;">I</button>
               <button type="button" class="field-action-btn" data-act="edit" title="Edit Text">Edit</button>
               <span class="bar-sep"></span>
             ` : ""}
@@ -3452,7 +4564,7 @@
             ${f.type !== "seal" ? `<button type="button" class="field-action-btn" data-act="dup" title="Duplicate">Dup</button>` : ""}
             <button type="button" class="field-action-btn danger" data-act="del" title="Delete">✕</button>
           `;
-          // Critical: preventDefault on pointerdown keeps active textarea focus while tapping A- / A+ / Bold!
+          // Critical: preventDefault on pointerdown keeps active textarea focus while tapping A- / A+ / B / I!
           bar.addEventListener("pointerdown", (ev) => { ev.preventDefault(); ev.stopPropagation(); });
           bar.addEventListener("click", (ev) => {
             ev.stopPropagation();
@@ -3460,20 +4572,11 @@
             if (!act) return;
             if (act === "fontDec") adjustFontSizeForTarget(-1);
             if (act === "fontInc") adjustFontSizeForTarget(1);
-            if (act === "bold") {
-              f.bold = !f.bold;
-              pushHistory();
-              const ta = box.querySelector(".field-inline-input");
-              if (ta) {
-                ta.style.fontWeight = f.bold ? "700" : "400";
-                ev.target.closest("button").classList.toggle("active", f.bold);
-              } else {
-                renderPageOverlays(f.page);
-              }
-              refreshFieldInspector();
-            }
+            if (act === "bold") toggleFieldBoldOrItalic(f, "bold");
+            if (act === "italic") toggleFieldBoldOrItalic(f, "italic");
             if (act === "edit") {
               state.editingFieldId = f.id;
+              ensureFontLoadedForPreview(f);
               renderPageOverlays(f.page);
             }
             if (act === "revert") revertTextEdit(f.id);
@@ -3556,7 +4659,12 @@
 
       function startResizeField(e, field, corner) {
         e.preventDefault(); e.stopPropagation();
-        const startX = e.clientX, startY = e.clientY, orig = { x: field.x, y: field.y, w: field.w, h: field.h };
+        const startX = e.clientX, startY = e.clientY;
+        const orig = {
+          x: field.x, y: field.y, w: field.w, h: field.h,
+          tx: field.textOffsetX ?? 0.8,
+          ty: field.textBaselineOffsetY ?? field.h * 0.78
+        };
         const z = state.resolvedZoom, keepAspect = field.type === "signature" || field.type === "initials" || field.type === "image";
         const ratio = field.aspectRatio || orig.w / Math.max(1, orig.h);
 
@@ -3572,10 +4680,19 @@
             if (corner.includes("n")) ny = orig.y + (orig.h - nh);
           }
           field.x = nx; field.y = ny; field.w = nw; field.h = nh;
+          if (field.type === "text-edit") {
+            field.textOffsetX = orig.tx - (nx - orig.x);
+            field.textBaselineOffsetY = orig.ty - (ny - orig.y);
+          }
           const domBox = el.pagesContainer.querySelector(`.field-box[data-id="${field.id}"]`);
           if (domBox) {
             domBox.style.left = `${field.x * z}px`; domBox.style.top = `${field.y * z}px`;
             domBox.style.width = `${field.w * z}px`; domBox.style.height = `${field.h * z}px`;
+            const cover = domBox.querySelector(".field-whiteout-cover");
+            if (cover && field.type === "text-edit") {
+              cover.style.left = `${(field.origX - field.x) * z}px`;
+              cover.style.top = `${(field.origY - field.y) * z}px`;
+            }
           }
         };
         const onUp = () => {
@@ -3656,8 +4773,10 @@
           el.propTextRow.style.display = isTextLike ? "flex" : "none";
           el.propDateFmtRow.style.display = f.type === "date" ? "flex" : "none";
           el.propFontRow.style.display = isTextLike ? "grid" : "none";
+          el.propFontMatchRow.style.display = (isTextLike && f.type !== "check") ? "flex" : "none";
           el.propStyleRow.style.display = (isTextLike || f.type === "highlight" || f.type === "rect") ? "flex" : "none";
           el.propBoldCheck.parentElement.style.display = isTextLike ? "flex" : "none";
+          el.propItalicCheck.parentElement.style.display = isTextLike ? "flex" : "none";
           el.propCoverRow.style.display = (f.type === "text-edit" || f.type === "whiteout") ? "flex" : "none";
           el.propRevertOrigBtn.style.display = f.type === "text-edit" ? "inline-flex" : "none";
           el.propDuplicateBtn.disabled = f.type === "seal";
@@ -3666,14 +4785,29 @@
           if (isTextLike) {
             el.propTextInput.value = f.text || "";
             el.propDateFormat.value = f.datePreset || "iso";
-            el.propFontFamily.value = f.fontFamily || "Helvetica";
-            el.propFontSizeReadout.textContent = `${f.fontSize || 12}pt`;
+            refreshFontFamilySelect();
+            const targetFam = f.fontFamily || "Arimo";
+            if (!Array.from(el.propFontFamily.options).some((o) => o.value === targetFam)) {
+              el.propFontFamily.value = f.fallbackFamily || "Arimo";
+            } else {
+              el.propFontFamily.value = targetFam;
+            }
+            el.propFontSizeReadout.textContent = formatFontSize(f.fontSize || 12);
             el.propBoldCheck.checked = Boolean(f.bold);
+            el.propItalicCheck.checked = Boolean(f.italic);
+            if (f.type !== "check") {
+              const spec = getPreviewFontSpecForField(f);
+              el.propFontMatchInfo.className = "font-match-info " + (spec.statusKind || "");
+              el.propFontMatchInfo.textContent = spec.statusText;
+              el.propFontMatchInfo.title = spec.statusText;
+            }
           }
           if (f.type === "text-edit" || f.type === "whiteout") {
             el.propCoverColor.value = f.coverColor || "#ffffff";
           }
-          el.propColorSwatches.querySelectorAll(".swatch").forEach((s) => s.classList.toggle("active", s.dataset.color === (f.color || "#0f172a")));
+          const curColor = (f.color || "#000000").toLowerCase();
+          el.propColorSwatches.querySelectorAll(".swatch").forEach((s) => s.classList.toggle("active", s.dataset.color.toLowerCase() === curColor));
+          if (el.propTextColorPicker && /^#[0-9a-f]{6}$/i.test(curColor)) el.propTextColorPicker.value = curColor;
           el.propOpacity.value = String(f.opacity ?? 1);
           el.propDimsReadout.textContent = `${Math.round(f.w)} × ${Math.round(f.h)}`;
         }
@@ -3714,9 +4848,85 @@
       el.propTextInput.addEventListener("input", () => updateSelectedField((f) => (f.text = el.propTextInput.value), false));
       el.propTextInput.addEventListener("change", () => pushHistory());
       el.propDateFormat.addEventListener("change", () => updateSelectedField((f) => { f.datePreset = el.propDateFormat.value; f.text = formatDatePreset(f.datePreset); }));
-      el.propFontFamily.addEventListener("change", () => updateSelectedField((f) => (f.fontFamily = el.propFontFamily.value)));
-      el.propBoldCheck.addEventListener("change", () => updateSelectedField((f) => (f.bold = el.propBoldCheck.checked)));
+      el.propFontFamily.addEventListener("change", () => updateSelectedField((f) => {
+        f.fontFamily = el.propFontFamily.value;
+        if (f.fontFamily.startsWith("embedded:")) {
+          const entry = state.embeddedFonts.get(f.fontFamily.slice(9));
+          if (entry) {
+            f.bold = Boolean(entry.bold);
+            f.italic = Boolean(entry.italic);
+            f.fallbackFamily = entry.matchedFamily || f.fallbackFamily || "Arimo";
+          }
+        }
+        ensureFontLoadedForPreview(f);
+      }));
+      el.propBoldCheck.addEventListener("change", () => {
+        const f = state.fields.find((x) => x.id === state.selectedFieldId);
+        if (!f) return;
+        f.bold = el.propBoldCheck.checked;
+        if (f.fontFamily && f.fontFamily.startsWith("embedded:")) {
+          const curEntry = state.embeddedFonts.get(f.fontFamily.slice(9));
+          if (curEntry) {
+            const match = findMatchingEmbeddedFont(curEntry.familyHint || curEntry.cleanName, Boolean(f.bold), Boolean(f.italic));
+            if (match) { f.fontFamily = `embedded:${match.key}`; f.embeddedFontKey = match.key; }
+          }
+        }
+        pushHistory();
+        ensureFontLoadedForPreview(f);
+        renderPageOverlays(f.page);
+        refreshFieldInspector();
+        syncFontSteppersUI();
+      });
+      el.propItalicCheck.addEventListener("change", () => {
+        const f = state.fields.find((x) => x.id === state.selectedFieldId);
+        if (!f) return;
+        f.italic = el.propItalicCheck.checked;
+        if (f.fontFamily && f.fontFamily.startsWith("embedded:")) {
+          const curEntry = state.embeddedFonts.get(f.fontFamily.slice(9));
+          if (curEntry) {
+            const match = findMatchingEmbeddedFont(curEntry.familyHint || curEntry.cleanName, Boolean(f.bold), Boolean(f.italic));
+            if (match) { f.fontFamily = `embedded:${match.key}`; f.embeddedFontKey = match.key; }
+          }
+        }
+        pushHistory();
+        ensureFontLoadedForPreview(f);
+        renderPageOverlays(f.page);
+        refreshFieldInspector();
+        syncFontSteppersUI();
+      });
       el.propColorSwatches.addEventListener("click", (e) => { const b = e.target.closest(".swatch"); if (b) updateSelectedField((f) => (f.color = b.dataset.color)); });
+      el.propTextColorPicker.addEventListener("input", () => updateSelectedField((f) => (f.color = el.propTextColorPicker.value), false));
+      el.propTextColorPicker.addEventListener("change", () => pushHistory());
+      el.uploadFontBtn.addEventListener("click", () => el.customFontInput.click());
+      el.customFontInput.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        try {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          if (!isValidSfntBytes(bytes)) {
+            showToast("Please upload a valid .ttf or .otf font file.", "error");
+            return;
+          }
+          const key = uid();
+          const label = file.name.replace(/\.(ttf|otf)$/i, "").slice(0, 32);
+          const cssFamily = `PdfCustom_${++state.fontFaceSeq}`;
+          const loaded = await registerFontFaceBinary(cssFamily, bytes);
+          const fk = parseFontkitSafe(bytes);
+          const ascentRatio = fk?.unitsPerEm && fk.ascent > 0 ? Math.max(0.55, Math.min(1.15, fk.ascent / fk.unitsPerEm)) : 0.78;
+          state.customFonts.set(key, { key, label, bytes, fk, cssFamily, loaded, ascentRatio });
+          refreshFontFamilySelect();
+          updateSelectedField((f) => {
+            f.fontFamily = `custom:${key}`;
+            f.bold = false;
+            f.italic = false;
+            f.ascentRatio = ascentRatio;
+          });
+          showToast(`Loaded font "${label}".`, "success");
+        } catch (err) {
+          showToast("Failed to load font: " + (err.message || "Invalid font."), "error");
+        }
+      });
       el.propCoverColor.addEventListener("input", () => updateSelectedField((f) => (f.coverColor = el.propCoverColor.value), false));
       el.propCoverColor.addEventListener("change", () => pushHistory());
       el.propCoverWhiteBtn.addEventListener("click", () => updateSelectedField((f) => (f.coverColor = "#ffffff")));
@@ -3938,6 +5148,8 @@
           } = window.PDFLib;
 
           const pdfDoc = await PDFDocument.load(state.pdfBytes.slice(0), { ignoreEncryption: true });
+          const hasFontkit = Boolean(window.fontkit);
+          if (hasFontkit) pdfDoc.registerFontkit(window.fontkit);
           const pages = pdfDoc.getPages();
 
           // 1. Apply AcroForm values
@@ -3971,16 +5183,87 @@
 
           // 2. Apply Visual Overlays & Click-to-Edit Text Replacements
           const fontCache = {};
-          const getFont = async (family, bold) => {
-            const key = `${family}_${bold ? "B" : "R"}`;
-            if (fontCache[key]) return fontCache[key];
+          const fallbackNotices = [];
+
+          const sanitizeWinAnsi = (s) => String(s || "")
+            .replace(/[\u2018\u2019\u201A]/g, "'")
+            .replace(/[\u201C\u201D\u201E]/g, '"')
+            .replace(/[\u2013\u2014]/g, "-")
+            .replace(/\u2026/g, "...")
+            .replace(/\u00a0/g, " ")
+            .replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
+
+          const getStdFont = async (family, bold, italic = false) => {
+            const base = /times|caladea|tinos/i.test(family) ? "Times"
+              : /courier|cousine/i.test(family) ? "Courier"
+              : "Helvetica";
+            const key = `std_${base}_${bold ? "B" : ""}${italic ? "I" : ""}`;
+            if (fontCache[key]) return { font: fontCache[key], isStandard: true };
             let std = StandardFonts.Helvetica;
-            if (family === "Helvetica") std = bold ? StandardFonts.HelveticaBold : StandardFonts.Helvetica;
-            if (family === "Times") std = bold ? StandardFonts.TimesRomanBold : StandardFonts.TimesRoman;
-            if (family === "Courier") std = bold ? StandardFonts.CourierBold : StandardFonts.Courier;
+            if (base === "Helvetica") std = bold && italic ? StandardFonts.HelveticaBoldOblique : bold ? StandardFonts.HelveticaBold : italic ? StandardFonts.HelveticaOblique : StandardFonts.Helvetica;
+            if (base === "Times") std = bold && italic ? StandardFonts.TimesRomanBoldItalic : bold ? StandardFonts.TimesRomanBold : italic ? StandardFonts.TimesRomanItalic : StandardFonts.TimesRoman;
+            if (base === "Courier") std = bold && italic ? StandardFonts.CourierBoldOblique : bold ? StandardFonts.CourierBold : italic ? StandardFonts.CourierOblique : StandardFonts.Courier;
             fontCache[key] = await pdfDoc.embedFont(std);
-            return fontCache[key];
+            return { font: fontCache[key], isStandard: true };
           };
+
+          const resolveExportFont = async (f, textStr) => {
+            const fam = f.fontFamily || "Arimo";
+            const bold = Boolean(f.bold);
+            const italic = Boolean(f.italic);
+            const vk = styleVariantKey(bold, italic);
+
+            // Tier 1: Exact embedded PDF font (when cmap is trusted and all typed glyphs exist)
+            if (hasFontkit && fam.startsWith("embedded:")) {
+              const entry = state.embeddedFonts.get(fam.slice(9));
+              if (entry && entry.bytes && entry.cmapTrusted) {
+                const styleMatches = Boolean(entry.bold) === bold && Boolean(entry.italic) === italic;
+                const cov = entry.fk ? checkFontGlyphCoverage(entry.fk, textStr) : { ok: false, missingChars: [] };
+                if (styleMatches && cov.ok) {
+                  const ck = `emb_${entry.key}`;
+                  try {
+                    if (!fontCache[ck]) fontCache[ck] = await pdfDoc.embedFont(entry.bytes, { subset: false });
+                    return { font: fontCache[ck], isStandard: false };
+                  } catch {}
+                } else if (!cov.ok && !cov.noCmap && cov.missingChars.length && entry.cleanName) {
+                  fallbackNotices.push(`${entry.cleanName} subset missing "${cov.missingChars.slice(0, 4).join("")}"`);
+                }
+              }
+            }
+
+            // Tier 2: Custom uploaded .ttf / .otf
+            if (hasFontkit && fam.startsWith("custom:")) {
+              const c = state.customFonts.get(fam.slice(7));
+              if (c && c.bytes) {
+                const ck = `cust_${c.key}`;
+                try {
+                  if (!fontCache[ck]) fontCache[ck] = await pdfDoc.embedFont(c.bytes, { subset: false });
+                  return { font: fontCache[ck], isStandard: false };
+                } catch {}
+              }
+            }
+
+            // Tier 3: Metric-matched static TTF from catalog (Carlito, Arimo, Caladea, Tinos, Cousine, Roboto, Lato, Poppins)
+            const isBuiltInChoice = fam === "Helvetica" || fam === "Times" || fam === "Courier";
+            const targetWebFam = isBuiltInChoice ? null : (WEB_FONT_CATALOG[fam] ? fam : (WEB_FONT_CATALOG[f.fallbackFamily] ? f.fallbackFamily : null));
+            if (hasFontkit && targetWebFam) {
+              const webEntry = await ensureWebFontLoaded(targetWebFam, bold, italic);
+              if (webEntry && webEntry.bytes) {
+                const ck = `web_${targetWebFam}_${vk}`;
+                try {
+                  if (!fontCache[ck]) fontCache[ck] = await pdfDoc.embedFont(webEntry.bytes, { subset: false });
+                  return { font: fontCache[ck], isStandard: false };
+                } catch {}
+              } else {
+                fallbackNotices.push(`Offline: used built-in font instead of ${WEB_FONT_CATALOG[targetWebFam].label}`);
+              }
+            }
+
+            // Tier 4: Built-in Standard PDF Fonts
+            return getStdFont(fam.startsWith("embedded:") ? (f.fallbackFamily || "Helvetica") : fam, bold, italic);
+          };
+
+          const getFont = async (family, bold) => (await getStdFont(family, bold, false)).font;
           const imgCache = {};
           const embedImgCached = async (dataUrl) => {
             if (imgCache[dataUrl]) return imgCache[dataUrl];
@@ -4007,11 +5290,12 @@
             const [pdfXTR, pdfYTR] = vp.convertToPdfPoint((f.x + f.w) * z, f.y * z);
 
             if (f.type === "text-edit") {
-              // Draw opaque background mask over original text bounding box with 1.5pt bleed
-              const [origPdfX, origPdfY] = vp.convertToPdfPoint((f.origX - 1.5) * z, (f.origY + f.origH + 1.5) * z);
+              // Draw opaque background mask over original text bounding box with clean 0.8pt bleed
+              const bleed = 0.8;
+              const [origPdfX, origPdfY] = vp.convertToPdfPoint((f.origX - bleed) * z, (f.origY + f.origH + bleed) * z);
               const cc = hexToRgb01(f.coverColor || "#ffffff");
               page.drawRectangle({
-                x: origPdfX, y: origPdfY, width: f.origW + 3, height: f.origH + 3,
+                x: origPdfX, y: origPdfY, width: f.origW + bleed * 2, height: f.origH + bleed * 2,
                 rotate: degrees(rot), color: rgb(cc.r, cc.g, cc.b), opacity: 1
               });
             }
@@ -4043,21 +5327,48 @@
               // text | text-edit | date | check
               const txt = f.text || "";
               if (!txt) continue;
-              const font = await getFont(f.fontFamily || "Helvetica", Boolean(f.bold));
-              const c = hexToRgb01(f.color || "#0f172a");
-              const size = f.fontSize || 12;
+              const { font, isStandard } = await resolveExportFont(f, txt);
+              const c = hexToRgb01(f.color || "#000000");
+              const size = Number(f.fontSize) || 12;
               const lines = txt.split(/\r?\n/);
               const lineH = size * 1.2;
-              lines.forEach((lineStr, idx) => {
-                if (!lineStr) return;
-                const localY = Math.max(2, f.h - size * 0.95 - idx * lineH);
-                const localX = f.type === "check" ? Math.max(2, (f.w - size * 0.7) / 2) : 2;
-                page.drawText(lineStr, {
-                  x: pdfX + localX * Math.cos(rad) - localY * Math.sin(rad),
-                  y: pdfY + localX * Math.sin(rad) + localY * Math.cos(rad),
-                  size, font, color: rgb(c.r, c.g, c.b), rotate: degrees(rot), opacity: f.opacity ?? 1
+
+              if (f.type === "check" && isStandard && txt === "✓") {
+                // Vector checkmark so built-in WinAnsi fallback never crashes on U+2713
+                const pad = f.w * 0.22;
+                const pt = (lx, ly) => ({
+                  x: pdfX + lx * Math.cos(rad) - ly * Math.sin(rad),
+                  y: pdfY + lx * Math.sin(rad) + ly * Math.cos(rad)
                 });
-              });
+                page.drawLine({ start: pt(pad, f.h * 0.45), end: pt(f.w * 0.42, pad), thickness: Math.max(1.8, size * 0.13), color: rgb(c.r, c.g, c.b), opacity: f.opacity ?? 1 });
+                page.drawLine({ start: pt(f.w * 0.42, pad), end: pt(f.w - pad, f.h - pad), thickness: Math.max(1.8, size * 0.13), color: rgb(c.r, c.g, c.b), opacity: f.opacity ?? 1 });
+              } else if (f.type === "text-edit") {
+                // Anchor directly on the original PDF baseline so edited text never drifts vertically/horizontally
+                const baseX1x = f.x + (f.textOffsetX ?? 0.8);
+                const baseY1x = f.y + (f.textBaselineOffsetY ?? f.h * 0.78);
+                const [basePdfX, basePdfY] = vp.convertToPdfPoint(baseX1x * z, baseY1x * z);
+                lines.forEach((rawLine, idx) => {
+                  const lineStr = isStandard ? sanitizeWinAnsi(rawLine) : rawLine;
+                  if (!lineStr) return;
+                  page.drawText(lineStr, {
+                    x: basePdfX + idx * lineH * Math.sin(rad),
+                    y: basePdfY - idx * lineH * Math.cos(rad),
+                    size, font, color: rgb(c.r, c.g, c.b), rotate: degrees(rot), opacity: f.opacity ?? 1
+                  });
+                });
+              } else {
+                lines.forEach((rawLine, idx) => {
+                  const lineStr = isStandard ? sanitizeWinAnsi(rawLine) : rawLine;
+                  if (!lineStr) return;
+                  const localY = Math.max(2, f.h - size * 0.95 - idx * lineH);
+                  const localX = f.type === "check" ? Math.max(2, (f.w - size * 0.7) / 2) : 2;
+                  page.drawText(lineStr, {
+                    x: pdfX + localX * Math.cos(rad) - localY * Math.sin(rad),
+                    y: pdfY + localX * Math.sin(rad) + localY * Math.cos(rad),
+                    size, font, color: rgb(c.r, c.g, c.b), rotate: degrees(rot), opacity: f.opacity ?? 1
+                  });
+                });
+              }
             }
           }
 
@@ -4104,7 +5415,12 @@
             state.lastSignedBytes = outputBytes;
             await inspectExistingPdfSignatures(outputBytes);
           }
-          showToast(`Exported "${outName}".`, "success");
+          const uniqueNotices = Array.from(new Set(fallbackNotices));
+          if (uniqueNotices.length) {
+            showToast(`Exported "${outName}" (font note: ${uniqueNotices[0]}).`, "info");
+          } else {
+            showToast(`Exported "${outName}".`, "success");
+          }
         } catch (err) {
           console.error(err);
           showToast("Export failed: " + err.message, "error");

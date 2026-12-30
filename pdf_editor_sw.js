@@ -1,4 +1,4 @@
-const CACHE_NAME = "pdf-editor-pwa-v3";
+const CACHE_NAME = "pdf-editor-pwa-v4";
 const APP_SHELL = [
   "./pdf_editor.html",
   "./pdf_editor_manifest.json",
@@ -7,6 +7,7 @@ const APP_SHELL = [
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
   "https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js",
+  "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js",
   "https://cdn.jsdelivr.net/npm/node-forge@1.3.1/dist/forge.min.js"
 ];
 
