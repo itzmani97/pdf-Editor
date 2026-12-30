@@ -3636,24 +3636,155 @@
           const ctx = canvas.getContext("2d", { willReadFrequently: true });
           const scaleX = canvas.width / vpObj.unscaled.width;
           const scaleY = canvas.height / vpObj.unscaled.height;
-          const pts = [
-            [Math.max(1, x1x - 2), Math.max(1, y1x - 2)],
-            [Math.min(vpObj.unscaled.width - 2, x1x + w1x + 2), Math.max(1, y1x - 2)],
-            [Math.max(1, x1x - 2), Math.min(vpObj.unscaled.height - 2, y1x + h1x + 1)]
+          const maxX = vpObj.unscaled.width - 1;
+          const maxY = vpObj.unscaled.height - 1;
+          const clampPt = (px, py) => [
+            Math.max(0, Math.min(maxX, px)),
+            Math.max(0, Math.min(maxY, py))
           ];
-          let rs = 0, gs = 0, bs = 0, count = 0;
+
+          // Sample a perimeter ring across all 4 sides so adjacent barcodes/rules never pull the mean toward gray
+          const pts = [];
+          const hSteps = Math.max(4, Math.min(10, Math.round(w1x / 18)));
+          for (let i = 0; i <= hSteps; i++) {
+            const tx = x1x + (w1x * i) / hSteps;
+            pts.push(clampPt(tx, y1x - 1.5));
+            pts.push(clampPt(tx, y1x + h1x + 1.5));
+          }
+          for (const frac of [0.15, 0.5, 0.85]) {
+            const ty = y1x + h1x * frac;
+            pts.push(clampPt(x1x - 2, ty));
+            pts.push(clampPt(x1x - 4.5, ty));
+            pts.push(clampPt(x1x + w1x + 2, ty));
+            pts.push(clampPt(x1x + w1x + 4.5, ty));
+          }
+
+          // Quantize into buckets of 16 and pick the dominant color cluster (breaking near-ties toward brighter paper)
+          const buckets = new Map();
           for (const [px, py] of pts) {
             const d = ctx.getImageData(Math.floor(px * scaleX), Math.floor(py * scaleY), 1, 1).data;
-            if (d[3] > 200) { rs += d[0]; gs += d[1]; bs += d[2]; count++; }
+            if (d[3] < 200) continue;
+            const r = d[0], g = d[1], b = d[2];
+            const key = `${Math.floor(r / 16)},${Math.floor(g / 16)},${Math.floor(b / 16)}`;
+            let bucket = buckets.get(key);
+            if (!bucket) { bucket = { count: 0, rs: 0, gs: 0, bs: 0 }; buckets.set(key, bucket); }
+            bucket.count++;
+            bucket.rs += r;
+            bucket.gs += g;
+            bucket.bs += b;
           }
-          if (!count) return "#ffffff";
-          const avgR = rs / count, avgG = gs / count, avgB = bs / count;
-          // If very near white, snap to pure white cleanly
-          if (avgR > 246 && avgG > 246 && avgB > 246) return "#ffffff";
+          if (!buckets.size) return "#ffffff";
+
+          let maxCount = 0;
+          for (const bk of buckets.values()) if (bk.count > maxCount) maxCount = bk.count;
+          let winner = null, winnerLum = -1;
+          for (const bk of buckets.values()) {
+            if (bk.count < maxCount * 0.85) continue;
+            const lum = (bk.rs + bk.gs + bk.bs) / (3 * bk.count);
+            if (!winner || bk.count > winner.count || (bk.count === winner.count && lum > winnerLum)) {
+              winner = bk;
+              winnerLum = lum;
+            }
+          }
+          const avgR = winner.rs / winner.count, avgG = winner.gs / winner.count, avgB = winner.bs / winner.count;
+          if (avgR > 244 && avgG > 244 && avgB > 244) return "#ffffff";
           return rgbToHex(avgR, avgG, avgB);
         } catch {
           return "#ffffff";
         }
+      }
+
+      function clampCoverBoundsToAvoidRules(pageNum, x1x, y1x, w1x, h1x, baselineY, fontHeight, text, bgColor) {
+        const hasDescenders = /[gjpqy,;_()\[\]{}|§¶]/.test(String(text || ""));
+        let left = x1x - 0.5;
+        let right = x1x + w1x + 0.5;
+        let top = y1x - 0.4;
+        let bottom = hasDescenders
+          ? Math.max(baselineY + 1.2, y1x + h1x + 0.4)
+          : Math.min(y1x + h1x + 0.4, baselineY + Math.max(0.9, fontHeight * 0.12));
+
+        const canvas = state.pageCanvases.get(pageNum);
+        const vpObj = state.pageViewports.get(pageNum);
+        if (!canvas || !vpObj) return { origX: left, origY: top, origW: Math.max(4, right - left), origH: Math.max(4, bottom - top) };
+
+        try {
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          const scaleX = canvas.width / vpObj.unscaled.width;
+          const scaleY = canvas.height / vpObj.unscaled.height;
+          const bg = hexToRgb01(bgColor || "#ffffff");
+          const br = bg.r * 255, bgG = bg.g * 255, bb = bg.b * 255;
+
+          const isHorizontalRuleRow = (py) => {
+            if (py < 0 || py >= canvas.height) return false;
+            const inStart = Math.max(0, Math.floor(x1x * scaleX));
+            const inEnd = Math.min(canvas.width - 1, Math.ceil((x1x + w1x) * scaleX));
+            const inW = inEnd - inStart + 1;
+            if (inW < 8) return false;
+            const extPx = Math.max(6, Math.round(6 * scaleX));
+            const scanStart = Math.max(0, inStart - extPx);
+            const scanEnd = Math.min(canvas.width - 1, inEnd + extPx);
+            const rowData = ctx.getImageData(scanStart, py, scanEnd - scanStart + 1, 1).data;
+
+            const isInk = (absX) => {
+              const idx = (absX - scanStart) * 4;
+              if (rowData[idx + 3] < 160) return false;
+              const dist = Math.hypot(rowData[idx] - br, rowData[idx + 1] - bgG, rowData[idx + 2] - bb);
+              return dist > 60;
+            };
+
+            // Count dark pixels across the block width (sampled at up to 48 positions)
+            const step = Math.max(1, Math.floor(inW / 48));
+            let inInk = 0, inTotal = 0;
+            for (let x = inStart; x <= inEnd; x += step) {
+              inTotal++;
+              if (isInk(x)) inInk++;
+            }
+            if (inInk / Math.max(1, inTotal) < 0.8) return false;
+
+            // Verify the line also continues outside the left or right edge so underlines/glyph bars aren't mistaken for page rules
+            let leftOut = 0, leftTot = 0, rightOut = 0, rightTot = 0;
+            for (let x = scanStart; x < inStart - 1; x++) { leftTot++; if (isInk(x)) leftOut++; }
+            for (let x = inEnd + 2; x <= scanEnd; x++) { rightTot++; if (isInk(x)) rightOut++; }
+            const extendsLeft = leftTot >= 3 && leftOut / leftTot >= 0.7;
+            const extendsRight = rightTot >= 3 && rightOut / rightTot >= 0.7;
+            return extendsLeft || extendsRight;
+          };
+
+          // Clamp bottom strictly above any horizontal border rule below the baseline
+          const bStart = Math.floor((baselineY + 0.2) * scaleY);
+          const bEnd = Math.ceil((Math.max(bottom, y1x + h1x) + 1.8) * scaleY);
+          for (let py = bStart; py <= bEnd; py++) {
+            if (isHorizontalRuleRow(py)) {
+              const ruleY = py / scaleY;
+              bottom = Math.min(bottom, ruleY - 0.55);
+              break;
+            }
+          }
+
+          // Clamp top strictly below any horizontal border rule right above the text
+          const tStart = Math.ceil((y1x + 1.8) * scaleY);
+          const tEnd = Math.floor((top - 1.5) * scaleY);
+          for (let py = tStart; py >= tEnd; py--) {
+            if (isHorizontalRuleRow(py)) {
+              const ruleBottomY = (py + 1) / scaleY;
+              top = Math.max(top, ruleBottomY + 0.55);
+              break;
+            }
+          }
+
+          // Guard against degenerate heights on unusual backgrounds
+          if (bottom - top < Math.max(4, fontHeight * 0.65)) {
+            top = y1x;
+            bottom = Math.max(baselineY + 0.4, y1x + Math.max(4, fontHeight * 0.85));
+          }
+        } catch {}
+
+        return {
+          origX: Math.max(0, left),
+          origY: Math.max(0, top),
+          origW: Math.max(4, right - Math.max(0, left)),
+          origH: Math.max(4, bottom - Math.max(0, top))
+        };
       }
 
       function renderDetectedTextLayer(pageNum) {
@@ -3689,10 +3820,9 @@
         if (blk.opColor && colorChroma(blk.opColor) < 20 && colorChroma(sampledInk) >= 42) {
           textColor = sampledInk;
         }
-        const padX = 0.8;
-        const padY = 0.8;
-        const origX = blk.x - padX;
-        const origY = blk.y - padY;
+        const { origX, origY, origW, origH } = clampCoverBoundsToAvoidRules(
+          blk.page, blk.x, blk.y, blk.w, blk.h, blk.baselineY, blk.fontHeight || blk.fontSize || 12, blk.text, bgColor
+        );
         const f = {
           id: uid(),
           type: "text-edit",
@@ -3700,12 +3830,13 @@
           page: blk.page,
           origX,
           origY,
-          origW: blk.w + padX * 2.2,
-          origH: blk.h + padY * 2,
+          origW,
+          origH,
+          coverClamped: true,
           x: origX,
           y: origY,
-          w: Math.max(38, blk.w + 14),
-          h: Math.max(14, blk.h + padY * 2),
+          w: Math.max(38, origW + 14),
+          h: Math.max(14, origH),
           textOffsetX: blk.x - origX,
           textBaselineOffsetY: blk.baselineY - origY,
           ascentRatio: blk.ascentRatio || 0.78,
@@ -5290,8 +5421,8 @@
             const [pdfXTR, pdfYTR] = vp.convertToPdfPoint((f.x + f.w) * z, f.y * z);
 
             if (f.type === "text-edit") {
-              // Draw opaque background mask over original text bounding box with clean 0.8pt bleed
-              const bleed = 0.8;
+              // Draw opaque background mask over clamped bounds so adjacent horizontal divider rules stay intact
+              const bleed = f.coverClamped ? 0 : 0.3;
               const [origPdfX, origPdfY] = vp.convertToPdfPoint((f.origX - bleed) * z, (f.origY + f.origH + bleed) * z);
               const cc = hexToRgb01(f.coverColor || "#ffffff");
               page.drawRectangle({
